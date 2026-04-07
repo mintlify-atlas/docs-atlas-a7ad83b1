@@ -1,0 +1,212 @@
+---
+title: "Triggers"
+description: "React to Minecraft events using the trigger system"
+---
+
+Triggers are the core building block of every ChatTriggers module. A trigger is an event listener — you register a callback function that runs whenever a specific game event fires.
+
+## Basic usage
+
+Register a trigger by calling `register()` with a trigger type string and a callback:
+
+```js Basic trigger
+register('chat', (event) => {
+    // runs every time a chat message is received
+});
+```
+
+The `register()` function returns a `Trigger` object, which you can use to modify the trigger's behavior through method chaining.
+
+## Trigger types
+
+All available trigger types are listed below, grouped by category.
+
+### Client triggers
+
+| Trigger type | Callback arguments | Description |
+|---|---|---|
+| `chat` | criteria variables..., event | Fires before a chat message is received. The event can be cancelled. |
+| `actionBar` | criteria variables..., event | Fires before an action bar message is received. The event can be cancelled. |
+| `tick` | ticksElapsed | Fires before every game tick (~20 times per second). |
+| `step` | stepsElapsed | Fires at a predictable interval (60 times per second by default). See [StepTrigger](#step-trigger). |
+| `gameLoad` | *(none)* | Fires after the game loads, and after every `/ct load`. |
+| `gameUnload` | *(none)* | Fires before the JVM shuts down and before every `/ct load`. |
+| `clicked` | mouseX, mouseY, button, isPressed | Fires when a mouse button is pressed or released. |
+| `scrolled` | mouseX, mouseY, scrollDelta | Fires when the mouse wheel is scrolled. |
+| `dragged` | deltaX, deltaY, mouseX, mouseY, button | Fires while a mouse button is held and dragged. |
+| `guiOpened` | screen, event | Fires when a GUI screen is first opened. The event can be cancelled. |
+| `guiClosed` | screen | Fires when a GUI screen is closed. |
+| `messageSent` | message, event | Fires before a chat message is sent to the server. The event can be cancelled. |
+| `itemTooltip` | loreList, item, event | Fires when an item tooltip is rendered. Modify `loreList` then call `item.setLore()` to apply changes. |
+| `playerInteract` | interaction, target, event | Fires before the player interacts with a block, entity, or item. |
+| `guiKey` | char, keyCode, gui, event | Fires when a key is pressed with a GUI open. The event can be cancelled. |
+| `guiMouseClick` | mouseX, mouseY, button, isPressed, gui, event | Fires when the mouse is clicked with a GUI open. The event can be cancelled. |
+| `guiMouseDrag` | deltaX, deltaY, mouseX, mouseY, button, gui, event | Fires when the mouse is dragged with a GUI open. The event can be cancelled. |
+| `packetSent` | packet, event | Fires when a packet is sent from the client to the server. The event can be cancelled. |
+| `packetReceived` | packet, event | Fires when a packet is received from the server. The event can be cancelled. |
+| `serverConnect` | *(none)* | Fires when the player connects to a server. |
+| `serverDisconnect` | *(none)* | Fires when the player disconnects from a server. |
+| `dropItem` | item, isFullStack, event | Fires before an item is dropped. The event can be cancelled. |
+
+### Rendering triggers
+
+| Trigger type | Callback arguments | Description |
+|---|---|---|
+| `preRenderWorld` | partialTicks | Fires before the world is drawn. |
+| `postRenderWorld` | partialTicks | Fires after the world is drawn. |
+| `blockHighlight` | blockPos, event | Fires before the block highlight box is drawn. The event can be cancelled. |
+| `renderOverlay` | *(none)* | Fires before the HUD overlay is drawn. |
+| `renderPlayerList` | event | Fires before the player list (tab list) is drawn. The event can be cancelled. |
+| `renderEntity` | entity, partialTicks, event | Fires before an entity is rendered. The event can be cancelled. |
+| `renderBlockEntity` | blockEntity, partialTicks, event | Fires before a block entity is rendered. The event can be cancelled. |
+| `guiRender` | mouseX, mouseY, gui | Fires as a GUI screen is rendered. |
+| `postGuiRender` | mouseX, mouseY, gui | Fires after a GUI screen is rendered. |
+
+### World triggers
+
+| Trigger type | Callback arguments | Description |
+|---|---|---|
+| `soundPlay` | position, name, volume, pitch, category, event | Fires before a sound plays. The event can be cancelled. Use `.setCriteria()` to filter by sound name. |
+| `worldLoad` | *(none)* | Fires before a world loads. |
+| `worldUnload` | *(none)* | Fires before a world unloads. |
+| `spawnParticle` | particle, event | Fires when a particle spawns. The event can be cancelled. |
+| `entityDeath` | entity | Fires when an entity dies. |
+| `entityDamage` | entity | Fires when an entity is damaged by the player. |
+
+### Misc triggers
+
+| Trigger type | Callback arguments | Description |
+|---|---|---|
+| `command` | ...args | Fires when a registered command is executed. Use `.setName()` to set the command name. |
+| `other` | *(none)* | Generic fallback trigger. |
+
+---
+
+## Cancelling events
+
+Many triggers pass an event object as their last argument. You can cancel the event to prevent the default game behavior (such as displaying a chat message, rendering a GUI, etc).
+
+Use the standalone `cancel()` helper:
+
+```js Cancelling a chat message
+register('chat', (event) => {
+    cancel(event);
+}).setCriteria("Check out our store at www.some-mc-server.com for 50% off!");
+```
+
+Or call `event.setCancelled(true)` directly:
+
+```js Using setCancelled
+register('messageSent', (message, event) => {
+    if (message.startsWith('/secret')) {
+        event.setCancelled(true);
+    }
+});
+```
+
+---
+
+## Priority
+
+When multiple triggers listen to the same event, they run in priority order. Higher priorities run first.
+
+Available values (from highest to lowest): `HIGHEST`, `HIGH`, `NORMAL`, `LOW`, `LOWEST`.
+
+```js Setting trigger priority
+register('chat', (event) => {
+    // runs before NORMAL priority triggers
+}).setPriority(Trigger.Priority.HIGH);
+```
+
+---
+
+## Chat trigger
+
+The `chat` trigger supports a `setChatCriteria()` method that pattern-matches incoming messages. Variables captured in `${name}` placeholders are passed as arguments to your callback before the event.
+
+```js Chat criteria with variables
+register('chat', (player, message, event) => {
+    ChatLib.chat(`&e${player} said: ${message}`);
+}).setChatCriteria("<${player}> ${message}");
+```
+
+Use `${*}` to match a section you want to ignore:
+
+```js Ignoring a variable
+register('chat', (event) => {
+    cancel(event);
+}).setChatCriteria("[VIP] ${*} has joined!");
+```
+
+You can also pass a JavaScript `RegExp` as the criteria:
+
+```js Regex criteria
+register('chat', (event) => {
+    ChatLib.chat("Coordinates detected!");
+}).setChatCriteria(/x: -?\d+, y: -?\d+, z: -?\d+/);
+```
+
+By default, `setChatCriteria` requires an exact full-line match. Use `.setContains()`, `.setStart()`, or `.setEnd()` to change the match position:
+
+```js Partial match
+register('chat', (event) => {
+    cancel(event);
+}).setChatCriteria("store").setContains();
+```
+
+---
+
+## Step trigger
+
+The `step` trigger fires on a fixed timer. By default it fires 60 times per second.
+
+Use `.setFps(n)` to set how many times per second it fires:
+
+```js Step trigger at 20 fps
+register('step', () => {
+    // runs 20 times per second
+}).setFps(20);
+```
+
+Use `.setDelay(n)` to fire every `n` seconds instead (minimum 1 second). This overrides `.setFps()`:
+
+```js Step trigger with delay
+register('step', () => {
+    // runs once every 5 seconds
+}).setDelay(5);
+```
+
+---
+
+## Unregistering triggers
+
+`register()` returns the `Trigger` instance. Store it and call `.unregister()` to stop the trigger:
+
+```js Unregistering a trigger
+const myTrigger = register('tick', (ticks) => {
+    if (ticks > 200) {
+        ChatLib.chat("200 ticks elapsed, unregistering.");
+        myTrigger.unregister();
+    }
+});
+```
+
+Call `.register()` on the same instance to re-register it later.
+
+---
+
+## Custom triggers
+
+You can create your own trigger types for other modules to subscribe to:
+
+```js Creating a custom trigger
+const myEvent = register.createCustomTrigger("myCustomEvent");
+
+// Fire it from anywhere:
+myEvent.trigger("some", "args");
+
+// Other modules can listen:
+register("myCustomEvent", (...args) => {
+    ChatLib.chat(`Got: ${args}`);
+});
+```

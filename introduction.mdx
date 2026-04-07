@@ -1,0 +1,73 @@
+---
+title: "Introduction"
+description: "What ChatTriggers is and how it works"
+---
+
+ChatTriggers (CT) is a Fabric mod for Minecraft that enables live JavaScript scripting inside the game. You write JavaScript files, load them with a single command, and they run immediately — no restarts required. CT gives you libraries, wrappers, and objects to interact with the game, and even lets you access any Java class directly when you need lower-level control.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Live reloading" icon="rotate" href="/quickstart">
+    Edit your scripts and run `/ct load` to reload them instantly — no game restart needed.
+  </Card>
+  <Card title="Trigger system" icon="bolt" href="/concepts/triggers">
+    Listen to in-game events like chat messages, world switches, GUI clicks, block hits, and more.
+  </Card>
+  <Card title="Module system" icon="box" href="/concepts/modules">
+    Package scripts into self-contained modules with a `metadata.json` manifest. Share and import community modules with one command.
+  </Card>
+  <Card title="Full Java access" icon="coffee" href="/quickstart">
+    If CT doesn't wrap something you need, call any Java or Minecraft class directly from JavaScript.
+  </Card>
+  <Card title="Custom commands" icon="terminal" href="/concepts/commands">
+    Register your own `/commands` that run any combination of game commands or custom logic.
+  </Card>
+  <Card title="Dynamic Mixins" icon="code" href="/advanced/mixins">
+    Define your own Mixins at runtime to hook into Minecraft internals without a separate mod.
+  </Card>
+</CardGroup>
+
+## How the trigger system works
+
+The core of CT is the `register()` function. You call it with an event type and a callback, and CT invokes your callback whenever that event fires. For example, this snippet cancels a specific chat message every time the server sends it:
+
+```js
+register('chat', event => {
+    cancel(event);
+}).setCriteria("Check out our store at www.some-mc-server.com for 50% off!");
+```
+
+CT emits events for dozens of in-game situations: receiving chat messages, switching worlds, clicking GUIs, hitting blocks, seeing item tooltips, and many more. You can also define custom events for other module authors to listen to.
+
+See [Triggers](/concepts/triggers) for the full list of event types and their callback signatures.
+
+## How the module system works
+
+A module is a folder inside `.minecraft/config/ChatTriggers/modules/`. Each folder contains a `metadata.json` file that declares the module's name and entry point, plus the JavaScript files themselves. When you run `/ct load`, CT finds every module folder and executes their entry points.
+
+```
+modules/
+└── MyModule/
+    ├── metadata.json
+    └── index.js
+```
+
+You can install modules from the [ChatTriggers website](https://www.chattriggers.com/modules) without leaving the game:
+
+```bash
+/ct import <moduleName>
+```
+
+See [Modules](/concepts/modules) for a full explanation of the module format, metadata fields, and dependency management.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Install ChatTriggers" icon="download" href="/installation">
+    Get CT installed alongside Fabric and verify it works in-game.
+  </Card>
+  <Card title="Write your first module" icon="pen-to-square" href="/quickstart">
+    Follow the quickstart to create a working module in a few minutes.
+  </Card>
+</CardGroup>

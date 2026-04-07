@@ -1,0 +1,159 @@
+---
+title: "Modules"
+description: "Create, share, and import ChatTriggers modules"
+---
+
+A module is a folder inside the ChatTriggers modules directory that contains a `metadata.json` file and one or more JavaScript files. ChatTriggers loads all modules at startup and after every `/ct load`.
+
+## Module structure
+
+```
+.minecraft/config/ChatTriggers/modules/
+└── MyModule/
+    ├── metadata.json   ← required
+    ├── index.js        ← entry point defined in metadata
+    └── helpers.js      ← any additional files you import
+```
+
+### metadata.json
+
+The `metadata.json` file tells ChatTriggers about your module.
+
+```json metadata.json
+{
+    "name": "MyModule",
+    "entry": "index.js",
+    "version": "1.0.0",
+    "description": "What this module does",
+    "author": "YourName",
+    "requires": ["OtherModule"]
+}
+```
+
+<Note>
+The `name` field must match the name of your folder exactly.
+</Note>
+
+#### Metadata fields
+
+| Field | Required | Description |
+|---|---|---|
+| `name` | Yes | The module name. Must match the folder name. |
+| `entry` | Yes | The JavaScript file to execute when the module loads. |
+| `version` | No | Your module's version string (e.g. `"1.0.0"`). |
+| `description` | No | A short description displayed in the CT module list. |
+| `author` | No | The module author's name. |
+| `requires` | No | An array of module names this module depends on. |
+| `tags` | No | An array of tags used when browsing modules on the website. |
+| `helpMessage` | No | A message shown to users who install your module. |
+| `changelog` | No | Notes about what changed in the current version. |
+| `ignored` | No | An array of file or folder names to exclude from the module. |
+
+---
+
+## Creating a module from scratch
+
+<Steps>
+  <Step title="Open the modules folder">
+    Run `/ct files` in-game to open `.minecraft/config/ChatTriggers/modules/` in your file manager. You can also navigate there manually.
+  </Step>
+  <Step title="Create a folder for your module">
+    Create a new directory with your module's name, for example `MyModule`. The name must contain no spaces and is case-sensitive.
+  </Step>
+  <Step title="Add metadata.json">
+    Inside `MyModule/`, create a file called `metadata.json` with the following contents. Replace `MyModule` with your folder name:
+
+    ```json metadata.json
+    {
+        "name": "MyModule",
+        "entry": "index.js"
+    }
+    ```
+  </Step>
+  <Step title="Create your entry file">
+    Create `index.js` next to `metadata.json` and add your first trigger:
+
+    ```js index.js
+    register('gameLoad', () => {
+        ChatLib.chat("&aMyModule loaded!");
+    });
+    ```
+  </Step>
+  <Step title="Load your module">
+    Run `/ct load` in-game to reload all modules. You should see your message appear in chat.
+  </Step>
+</Steps>
+
+---
+
+## Importing community modules
+
+Browse and install published modules from the ChatTriggers website directly in-game:
+
+```
+/ct import <moduleName>
+```
+
+For example, to install a module called `Vigilance`:
+
+```
+/ct import Vigilance
+```
+
+ChatTriggers downloads the module into the modules folder and makes it available immediately after the next `/ct load`.
+
+---
+
+## Module dependencies
+
+Use the `requires` field in `metadata.json` to declare that your module depends on another module. ChatTriggers ensures dependencies are loaded before the modules that require them.
+
+```json metadata.json with dependencies
+{
+    "name": "MyModule",
+    "entry": "index.js",
+    "requires": ["Vigilance", "Elementa"]
+}
+```
+
+<Tip>
+When a user installs your module with `/ct import`, ChatTriggers automatically downloads any modules listed in `requires` as well.
+</Tip>
+
+You can reference code from a required module in your own scripts by importing from it. The exact import mechanism depends on how that module exports its API — check the module's documentation.
+
+---
+
+## Useful in-game commands
+
+| Command | Description |
+|---|---|
+| `/ct load` | Reload all modules without restarting the game. |
+| `/ct files` | Open the modules folder in your file manager. |
+| `/ct import <name>` | Download and install a module from the CT website. |
+| `/ct list` | List all currently loaded modules. |
+| `/ct console` | Open the JavaScript console for debugging. |
+
+---
+
+## Assets folder
+
+Store images and other static files in the shared assets folder at:
+
+```
+.minecraft/config/ChatTriggers/assets/
+```
+
+<Note>
+In ChatTriggers 3.0, the assets folder moved from `images/` to `assets/`. Update any paths in older modules accordingly.
+</Note>
+
+---
+
+## Module loading order
+
+1. Modules listed in another module's `requires` field are loaded first.
+2. The remaining modules are loaded in no guaranteed order.
+3. Each module's `entry` file is executed after all dependencies are ready.
+
+This means you can safely reference exported values from a dependency inside your entry file, as long as the dependency sets them up at load time rather than inside a trigger.

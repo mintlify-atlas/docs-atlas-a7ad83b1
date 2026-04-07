@@ -1,0 +1,164 @@
+---
+title: 'Rendering'
+description: 'Draw custom HUD overlays, shapes, and 3D graphics'
+---
+
+CT exposes two rendering objects: `Renderer` for 2D HUD drawing and `Renderer3d` (formerly `Tessellator`) for 3D world-space drawing. Both are available as globals in all module scripts.
+
+## Choosing the right trigger
+
+| Trigger | When it fires | What to use |
+|---|---|---|
+| `renderOverlay` | Every frame, over the entire HUD | `Renderer` for 2D drawing |
+| `postRenderWorld` | After the world is drawn, before the HUD | `Renderer3d` for 3D drawing |
+| `preRenderWorld` | Before the world is drawn | `Renderer3d` for 3D drawing |
+
+<Note>
+  Always do 3D rendering (`Renderer3d`) inside `postRenderWorld` or `preRenderWorld`. Calling `Renderer3d` methods outside these triggers produces undefined behaviour.
+</Note>
+
+## 2D HUD rendering
+
+Register against `renderOverlay` to draw on the screen every frame. This trigger fires with no arguments.
+
+### Drawing text
+
+```js
+register('renderOverlay', () => {
+  Renderer.drawString('Hello, world!', 10, 10);
+});
+```
+
+`drawString` accepts an optional fourth argument for the color:
+
+```js
+register('renderOverlay', () => {
+  const color = Renderer.getColor(255, 0, 0, 255); // RGBA
+  Renderer.drawString('Red text', 10, 10, color);
+});
+```
+
+### Drawing rectangles
+
+Use `Renderer.drawRect()` to fill a rectangle. Colors are packed ARGB integers — use `Renderer.getColor(r, g, b, a)` to build them.
+
+```js
+register('renderOverlay', () => {
+  const white = Renderer.getColor(255, 255, 255, 200);
+  Renderer.drawRect(white, 5, 5, 100, 20);
+});
+```
+
+### Drawing a player
+
+`Renderer.drawPlayer()` renders a player model anywhere on the HUD. It accepts a configuration object:
+
+```js
+register('renderOverlay', () => {
+  Renderer.drawPlayer({
+    player: Player.toMC(),
+    x: 100,
+    y: 200,
+    scale: 30,
+    rotate: true,
+  });
+});
+```
+
+### Shapes
+
+Instead of `drawShape()` (which was removed in 3.0), create a `Shape` object and call `.draw()` on it:
+
+```js
+const myShape = new Shape(Renderer.getColor(0, 255, 0, 150));
+myShape.addVertex(0, 0);
+myShape.addVertex(50, 0);
+myShape.addVertex(50, 50);
+myShape.addVertex(0, 50);
+
+register('renderOverlay', () => {
+  myShape.draw();
+});
+```
+
+### Images
+
+Load an image once outside the trigger, then draw it on every frame:
+
+```js
+const banner = Image.fromFile('MyModule/banner.png');
+
+register('renderOverlay', () => {
+  banner.draw(10, 10);
+  // or: banner.draw(10, 10, width, height) to scale
+});
+```
+
+Use `Image.fromUrl(url)`, `Image.fromAsset(name)`, or `Image.fromFile(path)` to load images. Avoid calling these inside the render trigger — loading is asynchronous and expensive.
+
+## 3D world-space rendering
+
+Register against `postRenderWorld` to draw geometry in the game world. The trigger receives one argument: the partial tick value.
+
+```js
+register('postRenderWorld', partialTicks => {
+  Renderer3d.begin(Renderer.DrawMode.QUADS, Renderer.VertexFormat.POSITION_COLOR);
+  Renderer3d.color(255, 0, 0); // RGB integers 0-255
+  Renderer3d.pos(100, 64, 100);
+  Renderer3d.pos(110, 64, 100);
+  Renderer3d.pos(110, 74, 100);
+  Renderer3d.pos(100, 74, 100);
+  Renderer3d.draw();
+});
+```
+
+### Camera position
+
+`begin()` no longer auto-translates to the player's camera position (this changed in 3.0). Use absolute world coordinates, or use `Renderer.getRenderPos(x, y, z)` to get camera-relative render coordinates.
+
+### Vertex formats
+
+`begin()` accepts an optional `Renderer.VertexFormat` as its second argument. Use this when you need a format other than the default:
+
+```js
+Renderer3d.begin(Renderer3d.DrawMode.QUADS, Renderer.VertexFormat.POSITION_COLOR);
+```
+
+## Text and display helpers
+
+CT provides `Text` and `Display` as higher-level alternatives to manual `drawString` calls.
+
+`Text` wraps a string with position, color, scale, background color, and alignment:
+
+```js
+const label = new Text('Score: 0', 10, 10)
+  .setColor(Renderer.getColor(255, 255, 0, 255))
+  .setScale(1.5);
+
+register('renderOverlay', () => {
+  label.draw();
+});
+```
+
+`Display` manages a list of `Text` objects. You must call `display.draw()` manually in whichever trigger you want it rendered — this lets you render it in any trigger, including 3D ones.
+
+```js
+const display = new Display();
+display.addLine('Line 1');
+display.addLine('Line 2');
+
+register('renderOverlay', () => {
+  display.draw();
+});
+```
+
+## Block highlight
+
+To draw a custom block highlight box, register against `drawBlockHighlight` and cancel the default event if you want to replace it:
+
+```js
+register('drawBlockHighlight', (pos, event) => {
+  cancel(event); // suppress default highlight
+  // draw your own outline at pos
+});
+```

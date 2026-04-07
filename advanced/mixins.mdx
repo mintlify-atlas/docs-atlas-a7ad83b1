@@ -1,0 +1,135 @@
+---
+title: 'Dynamic mixins'
+description: 'Hook into Minecraft internals with JavaScript mixins'
+---
+
+<Warning>
+  Mixins are an advanced feature. You need a solid understanding of Minecraft's internal class structure and the SpongePowered Mixin framework before using them. Mistakes can cause crashes at game launch, before any error output is available.
+</Warning>
+
+## What are mixins?
+
+Mixins let you hook into arbitrary Minecraft methods without recompiling or patching bytecode by hand. CT exposes the [SpongePowered Mixin](https://github.com/SpongePowered/Mixin) system to JavaScript, so you can intercept method calls, modify return values, redirect field access, and more — all from your module's script files.
+
+Before 3.0, CT used an ASM-based system for this. Mixins replace that entirely. The new system is more expressive, works with automatic remapping, and doesn't require you to write raw bytecode manipulation.
+
+## How CT mixins work
+
+CT processes mixin definitions during game pre-launch, before any module `index.js` files run. This means mixin code executes very early in the startup sequence — Minecraft classes are not yet loaded when your mixin file runs.
+
+Your module declares a separate **mixin entry file** in `metadata.json`. CT reads this file at pre-launch, applies the mixin bytecode transformations, and then the rest of the game loads with your hooks already in place.
+
+When the hooked method executes at runtime, CT calls a `MixinCallback`, which fires a custom trigger that your module (or other modules) can listen to.
+
+<Note>
+  Because mixin files run before the game loads, you cannot call most CT APIs or load Minecraft classes inside them. Use `Java.type()` only for non-MC classes. The global `Console` object is available for debugging output.
+</Note>
+
+## Setting up a mixin module
+
+<Steps>
+  <Step title="Declare the mixin entry in metadata.json">
+    Add a `mixinEntry` field pointing to your mixin script:
+
+    ```json
+    {
+      "name": "MyLib",
+      "entry": "index.js",
+      "mixinEntry": "mixins.js"
+    }
+    ```
+  </Step>
+
+  <Step title="Write the mixin file">
+    The mixin file runs at pre-launch. Use the `Mixin` class and `At` injection points to define where CT hooks in. The `.inject()` call returns a `MixinCallback` object — attach a function to it later in `index.js`.
+
+    ```js
+    // MyLib/mixins.js
+    const tickCallback = new Mixin('net.minecraft.client.MinecraftClient')
+      .inject({
+        method: 'tick',
+        at: new At('HEAD'),
+      });
+    ```
+  </Step>
+
+  <Step title="Connect the callback to a custom trigger in index.js">
+    In your main entry file, attach a JavaScript function to the callback and expose it as a custom trigger for other modules to register against:
+
+    ```js
+    // MyLib/index.js
+    const onClientTickTrigger = createCustomTrigger('mylib:clientTick');
+
+    tickCallback.attach(() => {
+      onClientTickTrigger.trigger();
+    });
+    ```
+  </Step>
+
+  <Step title="Listen from another module">
+    Any module that depends on `MyLib` can now register against the custom trigger:
+
+    ```js
+    // MyModule/index.js
+    register('mylib:clientTick', () => {
+      ChatLib.chat('tick!');
+    });
+    ```
+  </Step>
+</Steps>
+
+## Available injector types
+
+The `Mixin` class provides methods that correspond directly to SpongePowered Mixin injectors:
+
+| Method | Description |
+|---|---|
+| `.inject()` | Insert code at a point in a method (`@Inject`) |
+| `.redirect()` | Replace a method call or field access (`@Redirect`) |
+| `.modifyArg()` | Modify a single argument before a method call (`@ModifyArg`) |
+| `.modifyArgs()` | Modify all arguments before a method call (`@ModifyArgs`) |
+| `.modifyReturnValue()` | Modify a method's return value (`@ModifyReturnValue`) |
+| `.modifyVariable()` | Modify a local variable (`@ModifyVariable`) |
+| `.modifyConstant()` | Replace a constant value (`@ModifyConstant`) |
+| `.modifyExpressionValue()` | Modify the value of an expression (`@ModifyExpressionValue`) |
+| `.modifyReceiver()` | Modify the receiver of a method call (`@ModifyReceiver`) |
+| `.wrapOperation()` | Wrap a method call or field access (`@WrapOperation`) |
+| `.wrapWithCondition()` | Conditionally skip a method call (`@WrapWithCondition`) |
+
+## Injection point helpers
+
+The `At` class specifies *where* inside the target method the hook fires. Common values:
+
+```js
+new At('HEAD')          // Start of the method
+new At('RETURN')        // Before each return statement
+new At('TAIL')          // Before the final return
+new At({
+  value: 'INVOKE',
+  target: desc({ owner: J`net.minecraft.client.MinecraftClient`, name: 'runTick', ret: void_ }),
+})
+```
+
+The global `desc()` helper builds method/field descriptor strings. The tagged template literal `` J`a.b.c` `` converts a dot-separated class name to the JVM `La/b/c;` format.
+
+## Access wideners
+
+If the field or method you need to access is private, widen it before injection:
+
+```js
+// mixins.js
+const mixin = new Mixin('net.minecraft.client.MinecraftClient');
+
+mixin.widenField('running', /* isMutable */ true);
+mixin.widenMethod('handleInputEvents');
+```
+
+## Relationship with custom triggers
+
+Mixins on their own don't do anything visible to module users. The pattern is:
+
+1. Define a mixin that calls back into a `MixinCallback`.
+2. In `index.js`, attach a function to that callback which fires a custom trigger.
+3. Other modules register against that custom trigger.
+
+This decoupling means other modules never need to know mixins are involved. See [Custom triggers](/advanced/custom-triggers) for more detail on the trigger side of this pattern.

@@ -1,0 +1,503 @@
+---
+title: "Entity"
+description: "Work with entities in the Minecraft world"
+---
+
+The `Entity` class wraps a Minecraft entity. `LivingEntity` extends it for mobs and players with health. `BlockEntity` wraps block entities (formerly tile entities) like chests and furnaces.
+
+All wrapper classes implement `toMC()` to expose the underlying Minecraft object when you need functionality not covered by the CT API.
+
+<Warning>
+  Setter methods — `setPosition()`, `setAngles()`, `setOnFire()`, `extinguish()`, `move()`, `addVelocity()`, `setIsSneaking()`, `setIsSprinting()`, `setIsInvisible()`, `setIsSilent()`, `setAir()`, `dropItem()`, and `setIsOutsideBorder()` — were removed in 3.0. These are server-side operations and have no effect in a client mod. Use Mixins or server-side code instead.
+</Warning>
+
+---
+
+## Entity
+
+The base class for all entities in the world.
+
+### `entity.toMC()`
+
+Returns the underlying `net.minecraft.entity.Entity` instance.
+
+```js access mc entity
+const mcEntity = entity.toMC();
+```
+
+<ResponseField name="returns" type="Entity">
+  The raw Minecraft entity.
+</ResponseField>
+
+---
+
+### `Entity.fromMC(mcEntity)`
+
+Wraps a raw Minecraft entity in the appropriate CT wrapper class.
+
+<ParamField path="mcEntity" type="Entity" required>
+  The raw Minecraft entity to wrap.
+</ParamField>
+
+<ResponseField name="returns" type="Entity">
+  A CT Entity (or subclass) wrapping the given MC entity.
+</ResponseField>
+
+---
+
+### `entity.getName()`
+
+Returns the entity's display name as a plain string.
+
+```js entity name
+ChatLib.chat(entity.getName());
+```
+
+<ResponseField name="returns" type="string">
+  The entity's name.
+</ResponseField>
+
+---
+
+### `entity.getNameComponent()`
+
+Returns the entity's display name as a `TextComponent`.
+
+<ResponseField name="returns" type="TextComponent">
+  The entity's formatted name component.
+</ResponseField>
+
+---
+
+### `entity.getUUID()`
+
+Returns the entity's UUID.
+
+```js entity uuid
+const uuid = entity.getUUID();
+ChatLib.chat(uuid.toString());
+```
+
+<ResponseField name="returns" type="UUID">
+  The entity's unique identifier as a `java.util.UUID` object.
+</ResponseField>
+
+---
+
+### `entity.getPos()`
+
+Returns the entity's block position (floored coordinates).
+
+```js entity block pos
+const pos = entity.getPos();
+ChatLib.chat(`Block: ${pos.getX()}, ${pos.getY()}, ${pos.getZ()}`);
+```
+
+<ResponseField name="returns" type="BlockPos">
+  The entity's current block position.
+</ResponseField>
+
+---
+
+### `entity.getX()` / `entity.getY()` / `entity.getZ()`
+
+Returns the entity's exact world-space X, Y, or Z coordinate.
+
+```js entity position
+const x = entity.getX();
+const y = entity.getY();
+const z = entity.getZ();
+ChatLib.chat(`Position: ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`);
+```
+
+<ResponseField name="returns" type="number">
+  The corresponding coordinate as a double.
+</ResponseField>
+
+---
+
+### `entity.getMotionX()` / `entity.getMotionY()` / `entity.getMotionZ()`
+
+Returns the entity's velocity along each axis. These are the per-tick delta values.
+
+```js entity velocity
+const vx = entity.getMotionX();
+const vy = entity.getMotionY();
+const vz = entity.getMotionZ();
+```
+
+<ResponseField name="returns" type="number">
+  The velocity component along the given axis (blocks per tick).
+</ResponseField>
+
+---
+
+### `entity.getYaw()` / `entity.getPitch()`
+
+Returns the entity's yaw (horizontal rotation) or pitch (vertical rotation) in degrees.
+
+<ResponseField name="returns" type="number">
+  The rotation value in degrees.
+</ResponseField>
+
+---
+
+### `entity.getLookVector(tickDelta?)`
+
+Returns the direction the entity is looking as a `Vec3d`.
+
+<ParamField path="tickDelta" type="number" default="1.0">
+  The partial tick value for interpolation.
+</ParamField>
+
+<ResponseField name="returns" type="Vec3d">
+  The normalized look vector.
+</ResponseField>
+
+---
+
+### `entity.getEyePosition(tickDelta?)`
+
+Returns the world position of the entity's eyes.
+
+<ParamField path="tickDelta" type="number" default="1.0">
+  The partial tick value for interpolation.
+</ParamField>
+
+<ResponseField name="returns" type="Vec3d">
+  The eye position in world space.
+</ResponseField>
+
+---
+
+### `entity.isOnGround()`
+
+Returns `true` if the entity is currently standing on a block.
+
+```js on ground check
+if (entity.isOnGround()) {
+  ChatLib.chat("Entity is on the ground.");
+}
+```
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `entity.isSneaking()`
+
+Returns `true` if the entity is sneaking.
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `entity.isSprinting()`
+
+Returns `true` if the entity is sprinting.
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `entity.isBurning()`
+
+Returns `true` if the entity is on fire.
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `entity.isInvisible()`
+
+Returns `true` if the entity has the invisible flag set.
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `entity.isInWater()` / `entity.isInLava()`
+
+Returns `true` if the entity is submerged in water or lava respectively.
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `entity.isDead()`
+
+Returns `true` if the entity has been removed from the world.
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `entity.getDimension()`
+
+Returns which dimension the entity is currently in.
+
+```js check dimension
+const dim = entity.getDimension();
+if (dim === Entity.DimensionType.NETHER) {
+  ChatLib.chat("Entity is in the Nether!");
+}
+```
+
+<ResponseField name="returns" type="Entity.DimensionType">
+  One of `OVERWORLD`, `OVERWORLD_CAVES`, `NETHER`, or `END`.
+</ResponseField>
+
+<Note>
+  In 3.0, `getDimension()` returns an `Entity.DimensionType` enum value instead of an integer.
+</Note>
+
+---
+
+### `entity.getRiders()`
+
+Returns a list of entities currently riding this entity.
+
+```js get riders
+const riders = entity.getRiders();
+riders.forEach(rider => {
+  ChatLib.chat(rider.getName() + " is riding this entity.");
+});
+```
+
+<ResponseField name="returns" type="List<Entity>">
+  All entities riding this entity.
+</ResponseField>
+
+<Warning>
+  `getRider()` (singular) was removed in 3.0 because entities can have multiple riders. Use `getRiders()` instead.
+</Warning>
+
+---
+
+### `entity.getRiding()`
+
+Returns the entity this entity is currently riding, or `null` if not riding anything.
+
+<ResponseField name="returns" type="Entity | null">
+  The entity being ridden, or null.
+</ResponseField>
+
+---
+
+### `entity.distanceTo(other)`
+
+Returns the distance from this entity to another entity, block position, or set of coordinates.
+
+<ParamField path="other" type="Entity | BlockPos | number, number, number" required>
+  The target — another entity, a BlockPos, or three numeric coordinates.
+</ParamField>
+
+<ResponseField name="returns" type="number">
+  Distance in blocks.
+</ResponseField>
+
+---
+
+### `entity.getChunk()`
+
+Returns the chunk the entity is currently in.
+
+<ResponseField name="returns" type="Chunk">
+  The entity's current chunk.
+</ResponseField>
+
+---
+
+### `entity.getTicksExisted()`
+
+Returns the number of ticks this entity has existed in the world.
+
+<ResponseField name="returns" type="number">
+  Ticks since the entity was spawned.
+</ResponseField>
+
+---
+
+### `entity.getClassName()`
+
+Returns the simple Java class name of the underlying MC entity.
+
+```js entity class name
+ChatLib.chat(entity.getClassName()); // e.g. "CreeperEntity"
+```
+
+<ResponseField name="returns" type="string">
+  The entity's Java class name.
+</ResponseField>
+
+---
+
+## LivingEntity
+
+`LivingEntity` extends `Entity` and represents entities with health, armor, and potion effects — mobs, players, and similar. It was previously named `EntityLivingBase`.
+
+### `livingEntity.getHP()`
+
+Returns the entity's current health.
+
+```js entity health
+ChatLib.chat("HP: " + livingEntity.getHP());
+```
+
+<ResponseField name="returns" type="number">
+  Current health points.
+</ResponseField>
+
+---
+
+### `livingEntity.getMaxHP()`
+
+Returns the entity's maximum health.
+
+<ResponseField name="returns" type="number">
+  Maximum health points.
+</ResponseField>
+
+---
+
+### `livingEntity.getAbsorption()`
+
+Returns the entity's current absorption (yellow hearts) amount.
+
+<ResponseField name="returns" type="number">
+  Current absorption health points.
+</ResponseField>
+
+---
+
+### `livingEntity.getArmorValue()`
+
+Returns the entity's total armor points.
+
+<ResponseField name="returns" type="number">
+  Armor points (0–20).
+</ResponseField>
+
+---
+
+### `livingEntity.getStackInSlot(slot)`
+
+Returns the `Item` in the given equipment slot index, or `null` if the slot is empty.
+
+<ParamField path="slot" type="number" required>
+  Equipment slot index. Slot `0` is the main hand item; slots `1`–`4` are feet, legs, chest, and head armor respectively; slot `5` is the off hand.
+</ParamField>
+
+<ResponseField name="returns" type="Item | null">
+  The item in the slot, or null if empty.
+</ResponseField>
+
+<Note>
+  This method was renamed from `getItemInSlot()` in 3.0 to be consistent with the `Inventory` API.
+</Note>
+
+---
+
+### `livingEntity.getActivePotionEffects()`
+
+Returns a list of active `PotionEffect` instances on this entity.
+
+```js active effects
+const effects = livingEntity.getActivePotionEffects();
+effects.forEach(effect => {
+  ChatLib.chat(effect.toString());
+});
+```
+
+<ResponseField name="returns" type="List<PotionEffect>">
+  All currently active potion effects.
+</ResponseField>
+
+---
+
+### `livingEntity.isPotionActive(effect)`
+
+Returns `true` if the entity has a specific potion effect active.
+
+<ParamField path="effect" type="PotionEffect | PotionEffectType | number" required>
+  The effect to check — a `PotionEffect` instance, a `PotionEffectType`, or a numeric effect ID.
+</ParamField>
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `livingEntity.canSeeEntity(other)`
+
+Returns `true` if this entity has line-of-sight to the given entity.
+
+<ParamField path="other" type="Entity" required>
+  The entity to check visibility to.
+</ParamField>
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+## BlockEntity
+
+`BlockEntity` wraps block entities (formerly `TileEntity`) — things like chests, furnaces, and signs that have extra data at a block position.
+
+### `blockEntity.toMC()`
+
+Returns the underlying `net.minecraft.block.entity.BlockEntity`.
+
+<ResponseField name="returns" type="BlockEntity">
+  The raw Minecraft block entity.
+</ResponseField>
+
+---
+
+### `blockEntity.getBlockPos()`
+
+Returns the block position of this block entity.
+
+```js block entity position
+register("renderBlockEntity", (blockEntity) => {
+  const pos = blockEntity.getBlockPos();
+  ChatLib.chat(`Block entity at ${pos.getX()}, ${pos.getY()}, ${pos.getZ()}`);
+});
+```
+
+<ResponseField name="returns" type="BlockPos">
+  The block position.
+</ResponseField>
+
+---
+
+### `blockEntity.getX()` / `blockEntity.getY()` / `blockEntity.getZ()`
+
+Returns the integer X, Y, or Z coordinate of this block entity.
+
+<ResponseField name="returns" type="number">
+  The corresponding block coordinate.
+</ResponseField>
+
+---
+
+### `blockEntity.getBlock()`
+
+Returns the `Block` at this block entity's position.
+
+<ResponseField name="returns" type="Block">
+  The block at this position.
+</ResponseField>
+
+---
+
+### `blockEntity.getBlockType()`
+
+Returns the `BlockType` of the block at this position.
+
+<ResponseField name="returns" type="BlockType">
+  The block type.
+</ResponseField>
+
+<Note>
+  `TileEntity` was renamed to `BlockEntity` in 3.0. Triggers that previously passed position arguments (e.g. `renderTileEntity`) now require you to call `blockEntity.getBlockPos()` instead.
+</Note>

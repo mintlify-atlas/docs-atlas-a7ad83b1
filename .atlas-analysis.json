@@ -1,0 +1,122 @@
+{
+  "projectType": "framework",
+  "projectName": "ChatTriggers",
+  "projectDescription": "A Fabric 1.21 Minecraft mod that enables live client-side scripting and modification using JavaScript with a rich event trigger system and module ecosystem.",
+  "theme": "palm",
+  "primaryColor": "#7a31b1",
+  "lightColor": "#341454",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/triggers",
+              "concepts/modules",
+              "concepts/commands",
+              "concepts/chat"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/mixins",
+              "advanced/custom-triggers",
+              "advanced/rendering",
+              "advanced/mappings"
+            ]
+          },
+          {
+            "group": "Migration",
+            "pages": [
+              "migration/overview"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Client",
+            "pages": [
+              "api/client",
+              "api/chat-lib",
+              "api/sound",
+              "api/file-lib"
+            ]
+          },
+          {
+            "group": "World",
+            "pages": [
+              "api/world",
+              "api/scoreboard",
+              "api/tab-list",
+              "api/block"
+            ]
+          },
+          {
+            "group": "Entities & Inventory",
+            "pages": [
+              "api/entity",
+              "api/player",
+              "api/item"
+            ]
+          },
+          {
+            "group": "Rendering",
+            "pages": [
+              "api/renderer",
+              "api/image"
+            ]
+          },
+          {
+            "group": "Triggers",
+            "pages": [
+              "api/trigger-types",
+              "api/trigger-reference"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Live JavaScript scripting without restarting Minecraft",
+    "Rich event trigger system (chat, render, world, GUI, packets, and more)",
+    "Module system with import/export and dependency management",
+    "Dynamic Mixin support for arbitrary Minecraft hooks",
+    "Automatic MC name remapping (no obfuscated names needed)",
+    "Custom trigger types for inter-module communication",
+    "Built-in APIs: ChatLib, Renderer, World, Scoreboard, Sound, FileLib",
+    "In-game JavaScript console and /ct command suite"
+  ],
+  "publicApiSurface": [
+    "register(triggerType, method) — Register event listeners",
+    "createCustomTrigger(name) — Create inter-module custom events",
+    "ChatLib.chat() / ChatLib.actionBar() — Send chat/action bar messages",
+    "ChatLib.simulateChat() — Simulate chat for trigger testing",
+    "Client.scheduleTask() — Run code on the main thread",
+    "Client.currentGui / Client.camera — GUI and camera access",
+    "World — Block, entity, and particle queries",
+    "Scoreboard — Read and manipulate the scoreboard",
+    "TabList — Read and manipulate the player list",
+    "Sound — Play sounds with full control",
+    "FileLib — Read/write files from modules",
+    "Renderer / Renderer3d — 2D and 3D custom rendering",
+    "TextComponent — Rich text creation and manipulation",
+    "TriggerType enum — All built-in event types",
+    "/ct load, /ct import, /ct files, /ct console — In-game commands"
+  ]
+}

@@ -1,0 +1,334 @@
+---
+title: "Sound"
+description: "Play and control sounds in Minecraft"
+---
+
+The `Sound` class lets you play Minecraft built-in sounds or custom audio files from your module's assets directory. Each `Sound` instance is configured via a JavaScript object passed to its constructor.
+
+## Creating a sound
+
+Pass a configuration object to `new Sound(config)`. The `source` key is required; all others are optional.
+
+```js play a minecraft sound
+const orb = new Sound({ source: "minecraft:entity.experience_orb.pickup" });
+orb.play();
+```
+
+```js play a custom file
+// Place "alert.ogg" in your module's assets/ folder
+const alert = new Sound({ source: "alert.ogg" });
+alert.play();
+```
+
+```js fully configured sound
+const music = new Sound({
+  source: "minecraft:music.game",
+  volume: 0.8,
+  pitch: 1.2,
+  loop: true,
+  loopDelay: 40,
+  category: Sound.Category.MUSIC,
+  attenuationType: Sound.AttenuationType.NONE,
+});
+music.play();
+```
+
+### Constructor config object
+
+<ParamField path="source" type="string" required>
+  A namespaced identifier for a Minecraft sound (e.g. `"minecraft:entity.experience_orb.pickup"`) or a filename relative to the ChatTriggers assets directory (e.g. `"alert.ogg"`).
+</ParamField>
+
+<ParamField path="stream" type="boolean" default="false">
+  Whether to stream the audio instead of preloading it. Set to `true` for large files.
+</ParamField>
+
+<ParamField path="volume" type="number" default="1.0">
+  Playback volume. Valid range: `0.0` to `1.0`.
+</ParamField>
+
+<ParamField path="pitch" type="number" default="1.0">
+  Playback pitch. Valid range: `0.5` to `2.0`.
+</ParamField>
+
+<ParamField path="x" type="number">
+  World X coordinate of the sound source. Defaults to the player's X position.
+</ParamField>
+
+<ParamField path="y" type="number">
+  World Y coordinate of the sound source. Defaults to the player's Y position.
+</ParamField>
+
+<ParamField path="z" type="number">
+  World Z coordinate of the sound source. Defaults to the player's Z position.
+</ParamField>
+
+<ParamField path="loop" type="boolean" default="false">
+  Whether to loop the sound after it finishes.
+</ParamField>
+
+<ParamField path="loopDelay" type="number" default="0">
+  Ticks to wait between loop repetitions when `loop` is `true`.
+</ParamField>
+
+<ParamField path="category" type="Sound.Category" default="Sound.Category.MASTER">
+  The audio category. Controls which volume slider in the game's sound settings affects this sound. See [Sound.Category](#soundcategory) below.
+</ParamField>
+
+<ParamField path="attenuationType" type="Sound.AttenuationType" default="Sound.AttenuationType.LINEAR">
+  How the sound fades over distance. See [Sound.AttenuationType](#soundattenuationtype) below.
+</ParamField>
+
+<ParamField path="attenuation" type="number" default="16">
+  The attenuation distance in blocks. Only used when `attenuationType` is `LINEAR`.
+</ParamField>
+
+---
+
+## Playback control
+
+### `sound.play(delay?)`
+
+Starts playing the sound. If the sound was previously paused, this resumes playback. A world must be loaded before calling this.
+
+<ParamField path="delay" type="number" default="0">
+  Ticks to wait before starting playback.
+</ParamField>
+
+```js play immediately
+orb.play();
+```
+
+```js play after 1 second
+orb.play(20);
+```
+
+---
+
+### `sound.pause()`
+
+Pauses the sound. Call `play()` to resume from where it paused. A world must be loaded.
+
+```js pause and resume
+music.pause();
+Client.scheduleTask(60, () => music.play());
+```
+
+---
+
+### `sound.stop()`
+
+Stops the sound completely. Calling `play()` afterward restarts from the beginning. A world must be loaded.
+
+```js stop a sound
+music.stop();
+```
+
+---
+
+### `sound.rewind()`
+
+Stops the sound and immediately restarts it from the beginning.
+
+```js rewind
+music.rewind();
+```
+
+---
+
+### `sound.destroy()`
+
+Stops the sound and frees its resources. For custom sounds, this removes the registered identifier from Minecraft's sound manager. Call this when you no longer need the sound.
+
+```js cleanup
+register("gameUnload", () => {
+  music.destroy();
+});
+```
+
+---
+
+## Volume and pitch
+
+### `sound.getVolume()` / `sound.setVolume(volume)`
+
+Gets or sets the playback volume.
+
+<ParamField path="volume" type="number" required>
+  Volume level between `0.0` (silent) and `1.0` (full).
+</ParamField>
+
+```js adjust volume
+sound.setVolume(0.5);
+ChatLib.chat("Volume: " + sound.getVolume());
+```
+
+---
+
+### `sound.getPitch()` / `sound.setPitch(pitch)`
+
+Gets or sets the playback pitch.
+
+<ParamField path="pitch" type="number" required>
+  Pitch between `0.5` (half speed) and `2.0` (double speed).
+</ParamField>
+
+```js increase pitch
+sound.setPitch(1.5);
+```
+
+---
+
+## Position
+
+### `sound.getX()` / `sound.getY()` / `sound.getZ()`
+
+Returns the world-space X, Y, or Z coordinate of the sound source.
+
+---
+
+### `sound.setX(x)` / `sound.setY(y)` / `sound.setZ(z)`
+
+Sets a single coordinate of the sound source position.
+
+---
+
+### `sound.getPosition()`
+
+Returns a `Vec3d` of the current sound position.
+
+---
+
+### `sound.setPosition(x, y, z)`
+
+Sets all three coordinates of the sound source position at once.
+
+<ParamField path="x" type="number" required>World X coordinate.</ParamField>
+<ParamField path="y" type="number" required>World Y coordinate.</ParamField>
+<ParamField path="z" type="number" required>World Z coordinate.</ParamField>
+
+```js move sound to player position
+sound.setPosition(Player.getX(), Player.getY(), Player.getZ());
+```
+
+---
+
+## Looping
+
+### `sound.getLoop()` / `sound.setLoop(loop)`
+
+Gets or sets whether the sound loops after finishing.
+
+<ParamField path="loop" type="boolean" required>
+  `true` to loop, `false` to play once.
+</ParamField>
+
+---
+
+### `sound.getLoopDelay()` / `sound.setLoopDelay(loopDelay)`
+
+Gets or sets the tick delay between loop repetitions.
+
+<ParamField path="loopDelay" type="number" required>
+  Ticks to wait between loops.
+</ParamField>
+
+```js set looping sound
+sound.setLoop(true);
+sound.setLoopDelay(20); // 1 second gap between loops
+```
+
+---
+
+## Category and attenuation
+
+### `sound.getCategory()` / `sound.setCategory(category)`
+
+Gets or sets the audio category. The category determines which volume slider in the game's sound settings affects this sound.
+
+<ParamField path="category" type="Sound.Category" required>
+  A `Sound.Category` enum value.
+</ParamField>
+
+```js set to music category
+sound.setCategory(Sound.Category.MUSIC);
+```
+
+---
+
+### `sound.getAttenuationType()` / `sound.setAttenuationType(attenuationType)`
+
+Gets or sets how the sound fades with distance.
+
+<ParamField path="attenuationType" type="Sound.AttenuationType" required>
+  A `Sound.AttenuationType` enum value.
+</ParamField>
+
+```js no distance falloff
+sound.setAttenuationType(Sound.AttenuationType.NONE);
+```
+
+---
+
+### `sound.getAttenuation()` / `sound.setAttenuation(attenuation)`
+
+Gets or sets the attenuation distance in blocks (only relevant when using `LINEAR` attenuation).
+
+<ParamField path="attenuation" type="number" required>
+  The distance in blocks at which the sound becomes inaudible.
+</ParamField>
+
+```js set attenuation distance
+sound.setAttenuation(32);
+```
+
+---
+
+## Sound.Category
+
+The `Sound.Category` enum controls which game volume slider applies to a sound.
+
+| Value | Game volume slider |
+|---|---|
+| `Sound.Category.MASTER` | Master volume |
+| `Sound.Category.MUSIC` | Music |
+| `Sound.Category.RECORDS` | Jukebox/Note blocks |
+| `Sound.Category.WEATHER` | Weather |
+| `Sound.Category.BLOCKS` | Blocks |
+| `Sound.Category.HOSTILE` | Hostile creatures |
+| `Sound.Category.NEUTRAL` | Friendly creatures |
+| `Sound.Category.PLAYERS` | Players |
+| `Sound.Category.AMBIENT` | Ambient/environment |
+| `Sound.Category.VOICE` | Voice/speech |
+
+---
+
+## Sound.AttenuationType
+
+| Value | Behavior |
+|---|---|
+| `Sound.AttenuationType.LINEAR` | Volume decreases linearly with distance up to `attenuation` blocks. Default. |
+| `Sound.AttenuationType.NONE` | Volume is constant regardless of distance (no falloff). |
+
+---
+
+## Full example: looping ambient sound
+
+```js looping sound with cleanup
+const ambient = new Sound({
+  source: "minecraft:ambient.cave",
+  volume: 0.4,
+  loop: true,
+  loopDelay: 100,
+  category: Sound.Category.AMBIENT,
+  attenuationType: Sound.AttenuationType.NONE,
+});
+
+register("worldLoad", () => {
+  ambient.play();
+});
+
+register("worldUnload", () => {
+  ambient.destroy();
+});
+```

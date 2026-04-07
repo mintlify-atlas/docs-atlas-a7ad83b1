@@ -1,0 +1,357 @@
+---
+title: 'Migration guide (2.x → 3.0)'
+description: 'Upgrade your modules from ChatTriggers 2.x to 3.0'
+---
+
+<Warning>
+  CT 3.0 is a breaking-change release. Almost every module will need updates. Read this guide in full before starting — many changes interact with each other.
+</Warning>
+
+CT 3.0 updates the mod from Minecraft 1.8.9 (2015) to Minecraft 1.21.x (2024). That's a 9-year jump in the MC API, plus deliberate CT API cleanup on top. The sections below cover every significant change with before/after examples.
+
+## New features
+
+<AccordionGroup>
+  <Accordion title="Mixins">
+    Module authors can now write Mixins in their modules. This replaces the old ASM system, which was clunky and hard to work with.
+
+    Mixins let you hook into arbitrary Minecraft methods without writing raw bytecode. Declare a `mixinEntry` in `metadata.json` and CT processes your mixin file at pre-launch.
+
+    See [Dynamic mixins](/advanced/mixins) for full documentation.
+  </Accordion>
+
+  <Accordion title="Automatic remapping">
+    Rhino (the JavaScript engine CT uses) now automatically remaps all Minecraft names — fields, methods, and classes. You no longer have to use obfuscated intermediary names when writing modules.
+
+    **Before:**
+    ```js
+    // Had to use intermediary name
+    const field = someEntity.f_20630_;
+    ```
+
+    **After:**
+    ```js
+    // Use the human-readable Yarn name
+    const health = someEntity.getHealth();
+    ```
+
+    See [Automatic remapping](/advanced/mappings) for full documentation.
+  </Accordion>
+
+  <Accordion title="Custom triggers">
+    Libraries can now provide their own trigger types that other modules register against, exactly like built-in triggers.
+
+    ```js
+    // MyLib/index.js
+    const customTrigger = createCustomTrigger('mylib:seconds');
+
+    let numSeconds = 0;
+    register('step', () => {
+      customTrigger.trigger(numSeconds++);
+    });
+
+    // MyModule/index.js
+    register('mylib:seconds', second => {
+      ChatLib.chat(`Second ${second}`);
+    });
+    ```
+
+    See [Custom triggers](/advanced/custom-triggers) for full documentation.
+  </Accordion>
+
+  <Accordion title="API additions">
+    - `Sound` can now play Minecraft sounds by identifier: set `source` to `minecraft:entity.experience_orb.pickup`
+    - New `BossBars` API
+    - `Client.copy(text)` — copies text to clipboard
+    - `Sound.setLoop()` and `Sound.setLoopDelay()`
+    - Middle-click tracking added to `CPS`
+  </Accordion>
+</AccordionGroup>
+
+## Large API changes
+
+<AccordionGroup>
+  <Accordion title="toMC() pattern">
+    All MC wrapper classes (`Entity`, `Player`, etc.) now expose a `.toMC()` method that returns the underlying Minecraft object. Previously this was inconsistent across the API.
+
+    ```js
+    // Before: some classes had direct field access, others had bespoke methods
+    // After: every wrapper uses .toMC()
+    const mcPlayer = Player.toMC();
+    const mcEntity = someEntity.toMC();
+    ```
+  </Accordion>
+
+  <Accordion title="Removed server-side methods">
+    All server-side methods have been removed. These were client-side methods that only worked in singleplayer and had no effect on multiplayer servers. Removed:
+
+    - `Entity`: `setAir()`, `dropItem()`, `setIsOutsideBorder()`, `setPosition()`, `setAngles()`, `setOnFire()`, `extinguish()`, `move()`, `setIsSilent()`, `addVelocity()`, `setIsSneaking()`, `setIsSprinting()`, `setIsInvisible()`
+    - `LivingEntity`: `addPotionEffect()`, `clearPotionEffects()`, `setHP()`, `setAbsorption()`
+    - `Settings`: `setDifficulty()`
+    - `World`: `getSeed()`, `getType()`
+    - `Particle`: `multiplyVelocity()`
+  </Accordion>
+
+  <Accordion title="Enums instead of strings/numbers">
+    Methods that previously returned a string or number to represent an enum value now return an actual enum object. Update any comparisons accordingly.
+
+    ```js
+    // Before
+    if (entity.getDimension() === 0) { /* overworld */ }
+
+    // After
+    if (entity.getDimension() === Entity.DimensionType.OVERWORLD) { /* overworld */ }
+    ```
+
+    Affected: `Settings.video.getGraphicsMode()`, `Settings.video.getClouds()`, `Settings.video.getParticles()`, `Settings.chat.getVisibility()`, `Entity.getDimension()`, `Team.getNameTagVisibility()`, `Team.getDeathMessageVisibility()`.
+  </Accordion>
+</AccordionGroup>
+
+## Trigger changes
+
+<AccordionGroup>
+  <Accordion title="Removed triggers">
+    The following triggers have been removed. All had fewer than 10 uses in published modules. Replace them with a custom Mixin if you genuinely need them:
+
+    `screenshotTaken`, `pickupItem`, `chatComponentClicked`, `chatComponentHovered`, `renderSlot`, `guiDrawBackground`, `renderBossHealth`, `renderDebug`, `renderCrosshair`, `renderHotbar`, `renderExperience`, `renderArmor`, `renderHealth`, `renderFood`, `renderMountHealth`, `renderAir`, `renderPortal`, `renderJumpBar`, `renderChat`, `renderHelmet`, `renderHand`, `renderScoreboard`, `renderTitle`, `preItemRender`, `renderItemIntoGui`, `noteBlockPlay`, `noteBlockChange`, `renderItemOverlayIntoGui`, `renderSlotHighlight`, `postRenderEntity`, `postRenderTileEntity`
+
+    Also removed in favour of replacements:
+    - `attackEntity`, `hitBlock`, `blockBreak` → replaced by `playerInteract`
+    - `guiMouseRelease` → replaced by a boolean parameter in `guiMouseClick`
+  </Accordion>
+
+  <Accordion title="Changed trigger signatures">
+    Several triggers changed the arguments they pass:
+
+    - **`playerInteract`** — now passes the interacted-with object (an `Entity`, `Block`, or `Item`) as the second argument instead of the object's position.
+    - **`guiMouseClick`** — now takes a boolean after the mouse button indicating whether the button was pressed (`true`) or released (`false`).
+    - **`guiMouseDrag`** — now takes two mouse deltas as its first two arguments; the rest are unchanged.
+    - **`guiOpened`** — first argument is now the opened `Screen` object.
+    - **`renderTileEntity`** → renamed to `renderBlockEntity`. Position is no longer passed; call `BlockEntity.getBlockPos()` instead.
+    - **`renderEntity`** — entity position is no longer passed as an argument; call `Entity.getPos()` instead.
+    - **`scrolled`** — now passes the actual scroll amount, not just `-1` or `1`.
+    - **`dropItem`** — now passes the `Item`, a boolean for whole-stack (`true`) or single item (`false`), and the cancellable event. The old `PlayerMP` and position/motion arguments are gone.
+    - **`spawnParticle`** — no longer passes the particle type; access the class from `particle.toMC().getClass()` if needed.
+    - **`renderOverlay`** — no longer passes an event; the event was unused.
+    - **`serverConnect`** and **`serverDisconnect`** — no longer pass an event as the third parameter.
+    - **`itemTooltip`** — now receives a list of `TextComponent` objects instead of strings.
+
+    **`ClassFilterTrigger`:**
+    ```js
+    // Before
+    trigger.setPacketClass(MyPacket.class);
+    trigger.setPacketClasses([A.class, B.class]);
+
+    // After
+    trigger.setFilteredClass(MyPacket.class);
+    trigger.setFilteredClasses([A.class, B.class]);
+    ```
+
+    **`chat` trigger — accessing the full message:**
+    ```js
+    // Before (EventLib no longer exists)
+    register('chat', (match, event) => {
+      const full = EventLib.getMessage(event);
+    });
+
+    // After
+    register('chat', (match, event) => {
+      const full = event.message;               // TextComponent
+      const formatted = event.message.getFormattedText();
+      const plain = event.message.getUnformattedText();
+    });
+    ```
+
+    **Trigger classes and `CancellableEvent` removed from global scope:**
+    Previously you could reference trigger class constructors directly. These are no longer in the global namespace.
+  </Accordion>
+</AccordionGroup>
+
+## Message and TextComponent changes
+
+<AccordionGroup>
+  <Accordion title="Message removed, TextComponent reworked">
+    `Message` has been removed. Its primary functionality (`chat()`, `actionBar()`) has moved to `TextComponent`.
+
+    ```js
+    // Before
+    new Message('Hello ', new TextComponent('world').setColor('red')).chat();
+
+    // After
+    new TextComponent([{ text: 'Hello ' }, { text: 'world', color: 'red' }]).chat();
+    ```
+
+    `TextComponent` now implements `List<NativeObject>`. Each element is a plain object of the form `{ text: '...', bold: true, underline: true, ... }`. You can construct a `TextComponent` from an array of these objects.
+
+    `TextComponent` is now **immutable**. Use methods like `.withText()` to return a modified copy.
+  </Accordion>
+</AccordionGroup>
+
+## The /ct command
+
+<AccordionGroup>
+  <Accordion title="Removed subcommands and aliases">
+    - `/ct copy` removed — use `Client.copy(text)` instead.
+    - Removed aliases: `reload` (→ `load`), `file` (→ `files`), `settings`/`setting` (→ `config`), `sim` (→ `simulate`).
+    - `/ct files` now opens the **modules** folder instead of its parent.
+    - `/ct console` now opens the JS console. Use `/ct console general` for the general console.
+  </Accordion>
+</AccordionGroup>
+
+## Entity, world, and block API changes
+
+<AccordionGroup>
+  <Accordion title="Entity">
+    - `getRider()` removed. Use `getRiders()` — entities can now have multiple riders.
+    - `isAirborne()` removed (no longer in the MC API).
+    - `getDimension()` now returns an `Entity.DimensionType` enum.
+  </Accordion>
+
+  <Accordion title="LivingEntity">
+    - Renamed from `EntityLivingBase`.
+    - `getItemInSlot()` renamed to `getStackInSlot()`.
+  </Accordion>
+
+  <Accordion title="Block and TileEntity">
+    - `TileEntity` renamed to `BlockEntity`.
+    - `Block.getMetadata()` removed (blocks no longer have metadata in modern MC).
+    - `Block.isPowered()` → `Block.isReceivingPower()`
+    - `Block.getRedstoneStrength()` → `Block.getReceivingPower()`
+    - New methods: `isEmittingPower(BlockFace)`, `getEmittingPower(BlockFace)`
+    - `BlockType.getDefaultMetadata()` and `getHarvestLevel()` removed.
+    - `BlockFace.fromMCEnumFacing()` → `BlockFace.fromMC()`. Enum values are now `UPPER_CASE`.
+    - `Chunk.getAllTileEntities()` → `Chunk.getAllBlockEntities()`
+    - `Chunk.getAllTilesEntitiesOfType()` → `Chunk.getAllBlockEntitiesOfType()`
+  </Accordion>
+
+  <Accordion title="World">
+    - All `Sound`-related methods removed from `World`. Use the `Sound` class directly.
+    - `getDifficulty()` now returns `Settings.Difficulty?`.
+    - `getAllTileEntities()` → `getAllBlockEntities()`
+    - `getAllTilesEntitiesOfType()` → `getAllBlockEntitiesOfType()`
+  </Accordion>
+
+  <Accordion title="Item and PotionEffect">
+    `Item` has been split into `Item` (a stack in an inventory) and `ItemType` (the type of item), similar to how `Block` and `BlockType` work.
+
+    - `isDamagable()` → `isDamageable()` (typo fixed).
+    - `getRawNBT()` removed — use `getNBT()`.
+    - Creating an `Item` from an empty `ItemStack` now throws. Use `Item.fromMC` instead.
+
+    `PotionEffect` has been reworked similarly — `PotionEffect` represents an active effect instance; `PotionEffectType` represents the kind of effect.
+
+    - `isDurationMax()` → `isInfinite()`.
+  </Accordion>
+</AccordionGroup>
+
+## Renderer and Tessellator changes
+
+<AccordionGroup>
+  <Accordion title="Tessellator renamed to Renderer3d">
+    `Tessellator` is now `Renderer3d`. Update all references.
+
+    ```js
+    // Before
+    Tessellator.begin();
+    Tessellator.pos(x, y, z);
+    Tessellator.draw();
+
+    // After
+    Renderer3d.begin();
+    Renderer3d.pos(x, y, z);
+    Renderer3d.draw();
+    ```
+
+    Most `Renderer3d` rendering should happen inside `postRenderWorld`.
+  </Accordion>
+
+  <Accordion title="Renderer API changes">
+    - `Renderer.color()` replaced with `Renderer.getColor()` for getting a packed color integer. The new `color()` method sets vertex color.
+    - `drawShape()` removed. Create a `Shape` object and call `.draw()` on it.
+    - `begin()` no longer translates to the player's camera position. Use absolute world coordinates or `Renderer.getRenderPos(x, y, z)` for camera-relative positioning.
+    - `begin()` now accepts `Renderer.VertexFormat` as an optional second argument.
+    - `drawString()` now accepts an optional `color` as its fourth argument.
+    - `drawPlayer()` now takes an object (more parameters were added).
+    - `drawLine()` — `drawMode` argument removed.
+    - `drawCircle()` — `drawMode` argument removed.
+    - `getDrawMode()` and `setDrawMode()` removed. Pass `drawMode` to `begin()`.
+    - `retainTransforms()` removed.
+    - `enableAlpha()` and `disableAlpha()` removed (no-ops on modern MC).
+  </Accordion>
+</AccordionGroup>
+
+## UI and GUI changes
+
+<AccordionGroup>
+  <Accordion title="GuiHandler removed">
+    `GuiHandler` had only one relevant method. Replace it:
+
+    ```js
+    // Before
+    GuiHandler.openGui(new MyGui());
+
+    // After
+    Client.currentGui.set(new MyGui());
+    ```
+
+    Modifiers `isControlDown()`, `isAltDown()`, `isShiftDown()` removed from `GuiHandler`. Use `Screen.hasControlDown()`, `Screen.hasAltDown()`, `Screen.hasShiftDown()` instead.
+  </Accordion>
+
+  <Accordion title="Display and Text">
+    - `DisplayLine` removed from `Display`. Lines are now `Text` instances.
+    - `Display.draw()` must now be called manually in whichever trigger you want rendering to occur.
+    - `Text` gained background color and alignment to replace `DisplayLine` functionality.
+  </Accordion>
+
+  <Accordion title="Image">
+    Deprecated constructors removed. Use the static helpers:
+
+    ```js
+    // Before
+    new Image('path/to/image.png');
+
+    // After
+    Image.fromFile('path/to/image.png');
+    Image.fromAsset('assetName');
+    Image.fromUrl('https://example.com/image.png');
+    ```
+  </Accordion>
+
+  <Accordion title="Gui register methods and KeyBind">
+    - `Gui.register...()` methods now return the `Gui` instance for chaining. Use `.unregister...()` to unregister.
+    - `Gui.mouseDragged` no longer passes `timeSinceLastClick`. Track it yourself if needed.
+    - `Gui.addButton()` now returns the button ID (not the `Gui` instance).
+    - `KeyBind.register...()` methods now return the `KeyBind` instead of the trigger.
+  </Accordion>
+</AccordionGroup>
+
+## Miscellaneous changes
+
+<AccordionGroup>
+  <Accordion title="Various API renames and removals">
+    - `ChatLib.clearChat()` no longer takes chat line IDs. Use `ChatLib.deleteChat(id)` to selectively delete messages.
+    - `ChatLib.getChatMessage()` removed. Access the message via `event.message` (a `TextComponent`).
+    - `Player.getRawYaw()` removed.
+    - `Player.getUUID()` now returns a `UUID` object, not a string.
+    - `Player.lookingAt()` returns `null` when looking at nothing (previously returned a `BlockType`).
+    - `Player.draw()` and `PlayerMP.draw()` now take an object argument.
+    - `Server.getPing()` returns `-1` when not in a world.
+    - `Config.modulesFolder` removed. Use `ChatTriggers.MODULES_FOLDER` or the string `"./config/ChatTriggers/modules"`.
+    - `ChatTriggers.loadCT()` / `ChatTriggers.unloadCT()` → `load()` / `unload()`.
+    - `Scoreboard.getScoreboardTitle()` → `Scoreboard.getTitle()` (returns `TextComponent`).
+    - `Score.getPoints()` / `setPoints()` → `getScore()` / `setScore()`.
+    - `TabList.getHeaderMessage()` → `getHeaderComponent()` (returns `TextComponent`).
+    - `TabList.getFooterMessage()` → `getFooterComponent()` (returns `TextComponent`).
+    - `Client.getChatGUI` → `Client.getChatGui`.
+    - `NBTTagList.removeTag()` now returns a wrapped CT NBT object.
+    - `NBTTagCompound.getTag()` and `getTagList()` now return wrapped versions.
+    - Assets directory changed from `config/ChatTriggers/images` to `config/ChatTriggers/assets`.
+    - `print` no longer emits a trailing newline. Use `println` for the old behaviour.
+  </Accordion>
+
+  <Accordion title="Settings API">
+    - Skin methods renamed to reflect what they return (e.g., `getCape()` → `isCapeEnabled()`).
+    - `video.getGraphics()` → `video.getGraphicsMode()`.
+    - `video.get3dAnaglyph()` removed (3D Anaglyph no longer exists in MC).
+  </Accordion>
+</AccordionGroup>

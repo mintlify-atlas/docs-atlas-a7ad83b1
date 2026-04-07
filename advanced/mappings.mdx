@@ -1,0 +1,109 @@
+---
+title: 'Automatic remapping'
+description: 'Access Minecraft internals without obfuscated names'
+---
+
+<Tip>
+  Automatic remapping is one of the biggest ergonomic improvements in CT 3.0. Code that used to require looking up obfuscated intermediary names is now readable and maintainable.
+</Tip>
+
+## What is remapping?
+
+Minecraft's production bytecode uses obfuscated names for classes, methods, and fields. A player's health field might be compiled as `f_20630_` instead of `health`. In CT 2.x you had to use those intermediary names every time you reached outside the CT API.
+
+In CT 3.0, Rhino (the JavaScript engine CT uses) automatically remaps all Minecraft names at runtime. You write `health` and CT translates it to the correct intermediary name before accessing the field. This applies to:
+
+- Field access
+- Method calls
+- Class loading via `Java.type()`
+
+Both regular module code **and** mixin code benefit from automatic remapping.
+
+## Accessing Minecraft classes
+
+Use `Java.type()` with the fully-qualified mapped (human-readable) class name. CT handles the translation to the intermediary name at runtime:
+
+```js
+const MinecraftClient = Java.type('net.minecraft.client.MinecraftClient');
+const client = MinecraftClient.getInstance();
+```
+
+```js
+const ItemStack = Java.type('net.minecraft.item.ItemStack');
+```
+
+You no longer need to look up names like `net.minecraft.class_310` or use intermediate mappings files manually.
+
+## Accessing fields and methods
+
+Once you have a reference to a Minecraft object, access its fields and call its methods using the human-readable Yarn names:
+
+```js
+const mc = Java.type('net.minecraft.client.MinecraftClient').getInstance();
+
+// Access fields by Yarn name — CT remaps automatically
+const fps = mc.getCurrentFps();
+const inGameHud = mc.inGameHud;
+```
+
+```js
+const player = Client.getPlayer().toMC();
+
+// Call methods by Yarn name
+const health = player.getHealth();
+const pos = player.getBlockPos();
+```
+
+## Using .toMC()
+
+All CT wrapper objects expose a `.toMC()` method that returns the underlying Minecraft object. From there you can access any field or method that CT's API doesn't expose:
+
+```js
+const mcPlayer = Player.toMC();
+
+// Access a field not in CT's Player API
+const absorptionAmount = mcPlayer.getAbsorptionAmount();
+```
+
+```js
+const mcWorld = World.toMC();
+const biome = mcWorld.getBiome(Player.getBlockPos().toMC());
+```
+
+## The Mappings API
+
+The `Mappings` object is available as a global in all module scripts. It provides utilities for inspecting the mapping tree at runtime:
+
+```js
+// Convert a mapped (human-readable) class name to its intermediary name
+const intermediary = Mappings.unmapClassName('net.minecraft.client.MinecraftClient');
+// → something like 'net/minecraft/class_310'
+
+// The reverse: get the mapped name from an intermediary name
+const mapped = Mappings.mapClassName('net/minecraft/class_310');
+```
+
+These methods are rarely needed in normal module code — CT's automatic remapping handles translation transparently. They are most useful when debugging or when building tools that need to inspect the mapping tree directly.
+
+CT downloads the Yarn mappings for the current Minecraft version on first launch and caches them. The version is pinned in the mod's metadata so the correct mappings are always used.
+
+## Remapping in mixin files
+
+Mixin files also benefit from automatic remapping when specifying target class names and method descriptors. You can write Yarn names in your `Mixin` and `At` targets:
+
+```js
+// mixins.js — target class uses Yarn name
+const cb = new Mixin('net.minecraft.client.MinecraftClient')
+  .inject({
+    method: 'tick',
+    at: new At('HEAD'),
+  });
+```
+
+<Warning>
+  Do not attempt to load Minecraft classes with `Java.type()` inside mixin files. Mixin files run at pre-launch before Minecraft classes are available. Loading them will cause a crash. Use Yarn names only in `Mixin()` and `At()` target descriptors.
+</Warning>
+
+## Packages not remapped
+
+CT only remaps names in the `net.minecraft` and `com.mojang.blaze3d` packages. All other Java classes — including CT's own API, Fabric, and standard Java classes — are accessed by their real names and are not remapped.

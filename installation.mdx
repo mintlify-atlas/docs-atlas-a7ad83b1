@@ -1,0 +1,89 @@
+---
+title: "Installation"
+description: "Install ChatTriggers for Minecraft Fabric 1.21"
+---
+
+ChatTriggers runs on Fabric for Minecraft 1.21.x. If you already have Fabric and Fabric API installed, you only need to drop the CT jar into your mods folder.
+
+## Prerequisites
+
+- **Minecraft** 1.21.x
+- **Fabric mod loader** — see the [Fabric installation guide](https://fabricmc.net/wiki/install)
+- **Fabric API** — required by CT; download it from [Modrinth](https://modrinth.com/mod/fabric-api) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/fabric-api)
+
+## Install ChatTriggers
+
+<Steps>
+  <Step title="Install Fabric and Fabric API">
+    Follow the [official Fabric installation guide](https://fabricmc.net/wiki/install) to set up the Fabric mod loader for Minecraft 1.21.x.
+
+    Download **Fabric API** and place the jar in your `mods` folder. CT will not load without it.
+  </Step>
+
+  <Step title="Download ChatTriggers">
+    Get the latest CT release from one of these sources:
+
+    - **GitHub releases** (always up to date): [github.com/Synnerz/ctjs/releases](https://github.com/Synnerz/ctjs/releases)
+    - **Modrinth** (alternative): [modrinth.com/mod/ctjs](https://modrinth.com/mod/ctjs)
+
+    Download the `.jar` file for your Minecraft version.
+  </Step>
+
+  <Step title="Place the jar in your mods folder">
+    Move the downloaded `ctjs-*.jar` file into your `.minecraft/mods/` folder.
+
+    <Tip>
+      If you use a custom launcher profile, make sure you're placing the jar in the `mods` folder for that specific profile's game directory.
+    </Tip>
+  </Step>
+
+  <Step title="Launch the game">
+    Start Minecraft with the Fabric profile. You should see ChatTriggers listed in the mod list on the title screen (accessible via **Mods** if you have a mod menu installed).
+  </Step>
+
+  <Step title="Verify the installation">
+    Join any world or server and run:
+
+    ```bash
+    /ct load
+    ```
+
+    CT will reload its modules and print a confirmation in chat. If the command works, the installation is complete.
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="/ct load is not recognized as a command">
+    This usually means CT did not load at all. Check the following:
+
+    - Confirm the CT jar is in the correct `mods` folder for your Fabric profile.
+    - Confirm Fabric API is also in the `mods` folder. CT requires it and will silently fail to initialize without it.
+    - Open the Fabric loader log (`.minecraft/logs/latest.log`) and search for `chattriggers` to see any startup errors.
+  </Accordion>
+
+  <Accordion title="The game crashes on startup">
+    A crash on startup is almost always a mod incompatibility or a version mismatch.
+
+    - Verify you downloaded the CT jar for Minecraft 1.21.x, not an older version.
+    - Check `.minecraft/crash-reports/` for the latest report and look for the root cause.
+    - Temporarily remove other mods to isolate the conflict.
+  </Accordion>
+
+  <Accordion title="Modules folder does not exist">
+    CT creates its folders the first time it loads. If the folder is missing, run `/ct load` once after joining a world. CT will create `.minecraft/config/ChatTriggers/modules/` automatically.
+
+    You can also run `/ct files` to open the ChatTriggers directory directly from inside the game.
+  </Accordion>
+
+  <Accordion title="CT loads but my scripts don't run">
+    - Make sure your module has a valid `metadata.json` with a `name` that matches the folder name exactly.
+    - Check the CT console (`/ct console`) for JavaScript errors — syntax errors in your scripts will prevent them from running.
+    - Run `/ct load` after making any changes to your scripts.
+  </Accordion>
+</AccordionGroup>
+
+## Next steps
+
+Once CT is installed and `/ct load` works, head to the [Quickstart](/quickstart) to write your first module.

@@ -1,0 +1,395 @@
+---
+title: "FileLib"
+description: "Read and write files from your module"
+---
+
+`FileLib` provides methods for reading, writing, and managing files. All two-argument overloads that take `importName` and `fileName` resolve paths relative to the ChatTriggers modules directory. Single-argument overloads that take a full path work anywhere on the file system.
+
+<Note>
+  Two-argument forms (e.g. `FileLib.read("MyModule", "config.json")`) always resolve to the module folder inside the ChatTriggers modules directory. Use the single-argument forms with absolute paths only when you need to read or write outside the modules folder.
+</Note>
+
+## Reading files
+
+### `FileLib.read(importName, fileName)`
+
+Reads a file from your module folder. Returns the file's contents as a string, or `null` if the file does not exist.
+
+<ParamField path="importName" type="string" required>
+  Your module's name (the folder name inside the modules directory).
+</ParamField>
+
+<ParamField path="fileName" type="string" required>
+  The file name or relative path within the module folder.
+</ParamField>
+
+```js read from module folder
+const contents = FileLib.read("MyModule", "config.json");
+if (contents !== null) {
+  const config = JSON.parse(contents);
+  ChatLib.chat("Loaded config: " + JSON.stringify(config));
+}
+```
+
+---
+
+### `FileLib.read(fileLocation)`
+
+Reads a file from any path on the file system. Use `"./"` to start from the `.minecraft` folder. Returns the file's text contents, or `null` on failure.
+
+<ParamField path="fileLocation" type="string" required>
+  The full file path. Use `"./"` for the `.minecraft` directory.
+</ParamField>
+
+```js read from minecraft folder
+const log = FileLib.read("./logs/latest.log");
+```
+
+---
+
+## Writing files
+
+### `FileLib.write(importName, fileName, toWrite, recursive?)`
+
+Writes text to a file in your module folder, replacing any existing contents.
+
+<ParamField path="importName" type="string" required>
+  Your module's name.
+</ParamField>
+
+<ParamField path="fileName" type="string" required>
+  The file name or relative path within the module folder.
+</ParamField>
+
+<ParamField path="toWrite" type="string" required>
+  The text content to write.
+</ParamField>
+
+<ParamField path="recursive" type="boolean" default="false">
+  When `true`, creates any missing parent directories before writing.
+</ParamField>
+
+```js save config to file
+const config = { volume: 0.8, showHud: true };
+FileLib.write("MyModule", "config.json", JSON.stringify(config, null, 2));
+```
+
+```js write to a nested path
+FileLib.write("MyModule", "data/cache.json", JSON.stringify(data), true);
+```
+
+---
+
+### `FileLib.write(fileLocation, toWrite, recursive?)`
+
+Writes text to any path on the file system.
+
+<ParamField path="fileLocation" type="string" required>
+  The full file path.
+</ParamField>
+
+<ParamField path="toWrite" type="string" required>
+  The text content to write.
+</ParamField>
+
+<ParamField path="recursive" type="boolean" default="false">
+  When `true`, creates any missing parent directories before writing.
+</ParamField>
+
+---
+
+## Appending to files
+
+### `FileLib.append(importName, fileName, toAppend)`
+
+Appends text to the end of a file in your module folder. Creates the file if it does not exist.
+
+<ParamField path="importName" type="string" required>
+  Your module's name.
+</ParamField>
+
+<ParamField path="fileName" type="string" required>
+  The file name or relative path within the module folder.
+</ParamField>
+
+<ParamField path="toAppend" type="string" required>
+  The text to append.
+</ParamField>
+
+```js append a log entry
+FileLib.append("MyModule", "events.log", new Date().toISOString() + " Player joined\n");
+```
+
+---
+
+### `FileLib.append(fileLocation, toAppend)`
+
+Appends text to a file at any path on the system.
+
+<ParamField path="fileLocation" type="string" required>
+  The full file path.
+</ParamField>
+
+<ParamField path="toAppend" type="string" required>
+  The text to append.
+</ParamField>
+
+---
+
+## Checking files
+
+### `FileLib.exists(importName, fileName)`
+
+Returns `true` if a file or directory exists at the given location within your module folder.
+
+<ParamField path="importName" type="string" required>
+  Your module's name.
+</ParamField>
+
+<ParamField path="fileName" type="string" required>
+  The file name or relative path within the module folder.
+</ParamField>
+
+```js check before reading
+if (FileLib.exists("MyModule", "config.json")) {
+  const config = JSON.parse(FileLib.read("MyModule", "config.json"));
+}
+```
+
+---
+
+### `FileLib.exists(fileLocation)`
+
+Returns `true` if a file or directory exists at the given path.
+
+<ParamField path="fileLocation" type="string" required>
+  The full file path.
+</ParamField>
+
+<ResponseField name="returns" type="boolean">
+  `true` if the file or directory exists.
+</ResponseField>
+
+---
+
+### `FileLib.isDirectory(importName, fileName)`
+
+Returns `true` if the path within your module folder points to a directory.
+
+<ParamField path="importName" type="string" required>
+  Your module's name.
+</ParamField>
+
+<ParamField path="fileName" type="string" required>
+  The path to check.
+</ParamField>
+
+---
+
+### `FileLib.isDirectory(fileLocation)`
+
+Returns `true` if the given path is a directory.
+
+<ResponseField name="returns" type="boolean">
+  `true` if the path is a directory.
+</ResponseField>
+
+---
+
+## Deleting files
+
+### `FileLib.delete(importName, fileName)`
+
+Deletes a file in your module folder. Returns `true` if the deletion succeeded.
+
+<ParamField path="importName" type="string" required>
+  Your module's name.
+</ParamField>
+
+<ParamField path="fileName" type="string" required>
+  The file name or relative path within the module folder.
+</ParamField>
+
+```js delete a cache file
+FileLib.delete("MyModule", "cache.json");
+```
+
+---
+
+### `FileLib.delete(fileLocation)`
+
+Deletes a file at any path.
+
+<ParamField path="fileLocation" type="string" required>
+  The full file path.
+</ParamField>
+
+<ResponseField name="returns" type="boolean">
+  `true` if the file was deleted.
+</ResponseField>
+
+---
+
+### `FileLib.deleteDirectory(dir)`
+
+Recursively deletes a directory and all of its contents.
+
+<ParamField path="dir" type="string | File" required>
+  The path to the directory, as a string or a `java.io.File` object.
+</ParamField>
+
+<ResponseField name="returns" type="boolean">
+  `true` if the directory was deleted.
+</ResponseField>
+
+<Warning>
+  `deleteDirectory` deletes all files and subdirectories recursively. This operation cannot be undone.
+</Warning>
+
+---
+
+## Archive extraction
+
+### `FileLib.unzip(zipFilePath, destDirectory)`
+
+Extracts a ZIP archive to the specified destination directory. The destination is created if it does not exist.
+
+<ParamField path="zipFilePath" type="string" required>
+  The full path to the `.zip` file.
+</ParamField>
+
+<ParamField path="destDirectory" type="string" required>
+  The destination directory to extract into.
+</ParamField>
+
+```js extract downloaded zip
+FileLib.unzip("./mods/resource.zip", "./mods/resource/");
+```
+
+---
+
+## Encoding
+
+### `FileLib.encodeBase64(toEncode)`
+
+Encodes a string to Base64.
+
+<ParamField path="toEncode" type="string" required>
+  The string to encode.
+</ParamField>
+
+```js encode to base64
+const encoded = FileLib.encodeBase64("hello world");
+// "aGVsbG8gd29ybGQ="
+```
+
+<ResponseField name="returns" type="string">
+  The Base64-encoded string.
+</ResponseField>
+
+---
+
+### `FileLib.decodeBase64(toDecode)`
+
+Decodes a Base64-encoded string.
+
+<ParamField path="toDecode" type="string" required>
+  The Base64 string to decode.
+</ParamField>
+
+```js decode from base64
+const decoded = FileLib.decodeBase64("aGVsbG8gd29ybGQ=");
+// "hello world"
+```
+
+<ResponseField name="returns" type="string">
+  The decoded string.
+</ResponseField>
+
+---
+
+## Network
+
+### `FileLib.getUrlContent(theUrl, userAgent?)`
+
+Fetches the content of a URL as a string. Throws `UnknownHostException` if the host cannot be resolved.
+
+<ParamField path="theUrl" type="string" required>
+  The URL to fetch.
+</ParamField>
+
+<ParamField path="userAgent" type="string" default='"Mozilla/5.0"'>
+  The `User-Agent` header value to use in the HTTP request.
+</ParamField>
+
+```js fetch json from api
+const raw = FileLib.getUrlContent("https://api.example.com/data");
+const data = JSON.parse(raw);
+ChatLib.chat("Got " + data.items.length + " items");
+```
+
+<ResponseField name="returns" type="string">
+  The response body as a UTF-8 string.
+</ResponseField>
+
+---
+
+## Opening files and URLs
+
+### `FileLib.open(url)`
+
+Opens a URL in the system's default web browser.
+
+<ParamField path="url" type="string" required>
+  The URL to open.
+</ParamField>
+
+```js open in browser
+FileLib.open("https://chattriggers.com");
+```
+
+---
+
+### `FileLib.open(path)`
+
+Opens a file or folder in the system's file explorer.
+
+<ParamField path="path" type="File" required>
+  A `java.io.File` pointing to the file or folder to open.
+</ParamField>
+
+---
+
+## Practical example: saving and loading configuration
+
+```js save and load config
+const MODULE = "MyModule";
+const CONFIG_FILE = "config.json";
+
+const DEFAULT_CONFIG = {
+  enabled: true,
+  volume: 0.8,
+  prefix: "&7[MyModule]",
+};
+
+function loadConfig() {
+  if (!FileLib.exists(MODULE, CONFIG_FILE)) {
+    saveConfig(DEFAULT_CONFIG);
+    return DEFAULT_CONFIG;
+  }
+  const raw = FileLib.read(MODULE, CONFIG_FILE);
+  return JSON.parse(raw);
+}
+
+function saveConfig(config) {
+  FileLib.write(MODULE, CONFIG_FILE, JSON.stringify(config, null, 2));
+}
+
+// Load on startup
+const config = loadConfig();
+ChatLib.chat(config.prefix + " &aLoaded!");
+
+// Update a value and save
+config.volume = 0.5;
+saveConfig(config);
+```

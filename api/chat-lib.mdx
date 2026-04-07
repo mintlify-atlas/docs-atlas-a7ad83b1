@@ -1,0 +1,475 @@
+---
+title: "ChatLib"
+description: "Send, receive, and manipulate chat messages"
+---
+
+`ChatLib` provides methods for sending chat messages, simulating incoming messages, deleting or editing existing messages, and working with chat history. The `TextComponent` class represents a styled, structured chat message.
+
+## Sending messages
+
+### `ChatLib.chat(text)`
+
+Prints a message in the client's chat. The message is client-side only — it is not sent to the server.
+
+<ParamField path="text" type="string | TextComponent" required>
+  The message to display. Accepts a plain string (with optional formatting codes) or a `TextComponent`.
+</ParamField>
+
+```js print a chat message
+ChatLib.chat("Hello from ChatTriggers!");
+ChatLib.chat("&aGreen text, &cred text");
+```
+
+---
+
+### `ChatLib.actionBar(text)`
+
+Displays a message in the action bar (above the hotbar).
+
+<ParamField path="text" type="string | TextComponent" required>
+  The message to display in the action bar.
+</ParamField>
+
+```js action bar message
+ChatLib.actionBar("&eYou are at " + Player.getX().toFixed(1) + ", " + Player.getZ().toFixed(1));
+```
+
+---
+
+### `ChatLib.say(text)`
+
+Sends a chat message as the player to the server. This is equivalent to the player typing in chat.
+
+<ParamField path="text" type="string" required>
+  The message to send. Must not include a leading slash.
+</ParamField>
+
+```js say in chat
+ChatLib.say("Hello everyone!");
+```
+
+<Warning>
+  This sends an actual message to the server. Use `ChatLib.chat()` for client-side-only output.
+</Warning>
+
+---
+
+### `ChatLib.command(text, clientSide?)`
+
+Runs a command. Do not include the leading slash.
+
+<ParamField path="text" type="string" required>
+  The command to run, without the leading `/`.
+</ParamField>
+
+<ParamField path="clientSide" type="boolean" default="false">
+  When `true`, executes as a client-side command (Fabric client command). When `false`, sends the command to the server.
+</ParamField>
+
+```js run a command
+ChatLib.command("tp ~ ~10 ~");         // server command
+ChatLib.command("mymod:reload", true); // client-side command
+```
+
+---
+
+### `ChatLib.simulateChat(text)`
+
+Simulates a chat message as if it were received from the server. This fires chat triggers so you can test your module without needing a real server message.
+
+<ParamField path="text" type="string | TextComponent" required>
+  The message to simulate.
+</ParamField>
+
+```js simulate incoming chat
+ChatLib.simulateChat("[MyServer] Welcome to the game!");
+```
+
+<Tip>
+  `simulateChat` is useful for testing `register("chat", ...)` triggers in development without needing to replicate real server conditions.
+</Tip>
+
+---
+
+## Managing chat history
+
+### `ChatLib.clearChat()`
+
+Removes all visible messages from the chat HUD.
+
+```js clear chat
+ChatLib.clearChat();
+```
+
+---
+
+### `ChatLib.deleteChat(matcher)`
+
+Removes messages from the chat HUD that match the given criteria. Four overloads are available:
+
+| Overload | Matches by |
+|---|---|
+| `deleteChat(string)` | Unformatted text equality |
+| `deleteChat(regexp)` | JavaScript regex applied to unformatted text |
+| `deleteChat(TextComponent)` | Formatted text equality |
+| `deleteChat(chatLineId: number)` | Numeric chat line ID set via `withChatLineId()` |
+
+```js delete by text
+ChatLib.deleteChat("You joined the game.");
+```
+
+```js delete by regex
+ChatLib.deleteChat(/^\[.*\] .+ has joined/);
+```
+
+```js delete by chat line id
+const msg = new TextComponent("Loading...").withChatLineId(42);
+msg.chat();
+
+// Later, remove it
+ChatLib.deleteChat(42);
+```
+
+---
+
+### `ChatLib.editChat(matcher, ...replacements)`
+
+Replaces one or more existing chat messages. Four overloads match the same patterns as `deleteChat`. You may pass multiple replacement messages to replace one line with several.
+
+<ParamField path="matcher" type="string | RegExp | TextComponent | number | function" required>
+  The criteria to identify which messages to replace.
+</ParamField>
+
+<ParamField path="replacements" type="string | TextComponent" required>
+  One or more messages to put in place of the matched message.
+</ParamField>
+
+```js edit by text
+ChatLib.editChat("Old message", "New message");
+```
+
+```js replace one line with multiple
+ChatLib.editChat("Loading...", "Line one", "Line two");
+```
+
+---
+
+### `ChatLib.getChatLines()`
+
+Returns the last 1000 chat lines as formatted strings (most recent first).
+
+```js print recent chat
+const lines = ChatLib.getChatLines();
+ChatLib.chat("Last line: " + lines[0]);
+```
+
+<ResponseField name="returns" type="string[]">
+  Up to 1000 recent chat lines with formatting codes.
+</ResponseField>
+
+---
+
+### `ChatLib.addToSentMessageHistory(message, index?)`
+
+Adds a string to the player's sent-message history (accessible by pressing Up/Down in the chat GUI).
+
+<ParamField path="index" type="number" default="-1">
+  The index at which to insert the message. Defaults to the end of the history.
+</ParamField>
+
+<ParamField path="message" type="string" required>
+  The message to add to the history.
+</ParamField>
+
+```js add to history
+ChatLib.addToSentMessageHistory("!help");
+```
+
+---
+
+## Utility methods
+
+### `ChatLib.addColor(message)`
+
+Converts `&` color codes to the Minecraft section sign (`§`). This is applied automatically by `ChatLib.chat()` and `TextComponent`, but you can call it manually when needed.
+
+<ParamField path="message" type="string" required>
+  The string containing `&` color codes.
+</ParamField>
+
+```js add color
+const colored = ChatLib.addColor("&aSuccess! &cFailed.");
+```
+
+<ResponseField name="returns" type="string">
+  The string with `&` replaced by `§`.
+</ResponseField>
+
+---
+
+### `ChatLib.removeFormatting(text)`
+
+Strips all `§` and `&` color codes from a string.
+
+<ParamField path="text" type="string" required>
+  The string to strip.
+</ParamField>
+
+```js strip formatting
+const plain = ChatLib.removeFormatting("§aHello §cWorld");
+// plain === "Hello World"
+```
+
+<ResponseField name="returns" type="string">
+  The unformatted string.
+</ResponseField>
+
+---
+
+### `ChatLib.replaceFormatting(text)`
+
+Converts `§` section-sign color codes back to `&` codes.
+
+<ParamField path="text" type="string" required>
+  A string with `§` color codes.
+</ParamField>
+
+<ResponseField name="returns" type="string">
+  The string with `§` replaced by `&`.
+</ResponseField>
+
+---
+
+### `ChatLib.getChatBreak(separator?)`
+
+Returns a string of the given separator repeated enough times to fill one line of chat.
+
+<ParamField path="separator" type="string" default='"-"'>
+  The character or string to repeat.
+</ParamField>
+
+```js chat divider
+ChatLib.chat(ChatLib.getChatBreak("="));
+```
+
+<ResponseField name="returns" type="string">
+  A separator string that spans exactly one line of chat.
+</ResponseField>
+
+---
+
+### `ChatLib.getCenteredText(text)`
+
+Returns the given text padded with spaces so it appears centered in chat.
+
+<ParamField path="text" type="string" required>
+  The text to center.
+</ParamField>
+
+```js centered message
+ChatLib.chat(ChatLib.getCenteredText("&lWelcome!"));
+```
+
+<ResponseField name="returns" type="string">
+  The padded, centered string.
+</ResponseField>
+
+---
+
+### `ChatLib.getChatWidth()`
+
+Returns the pixel width of the chat HUD.
+
+<ResponseField name="returns" type="number">
+  Chat width in pixels.
+</ResponseField>
+
+---
+
+### `ChatLib.copyToClipboard(text)`
+
+Copies the given text to the system clipboard.
+
+<ParamField path="text" type="string" required>
+  The text to copy.
+</ParamField>
+
+---
+
+## Formatting codes
+
+Use `&` codes in any string passed to ChatLib. They are converted to Minecraft formatting codes automatically.
+
+| Code | Effect |
+|---|---|
+| `&0` – `&9` | Colors: black, dark blue, dark green, dark aqua, dark red, dark purple, gold, gray, dark gray, blue |
+| `&a` – `&f` | Colors: green, aqua, red, light purple, yellow, white |
+| `&k` | Obfuscated (random characters) |
+| `&l` | Bold |
+| `&m` | Strikethrough |
+| `&n` | Underline |
+| `&o` | Italic |
+| `&r` | Reset all formatting |
+
+---
+
+## TextComponent
+
+`TextComponent` is an immutable, structured representation of a chat message. It is a list of parts, where each part has a `text` string and optional style properties.
+
+### Creating a TextComponent
+
+```js plain text
+const msg = new TextComponent("Hello, world!");
+```
+
+```js with formatting codes
+const msg = new TextComponent("&aSuccess! &cFailed.");
+```
+
+```js from a JS object (styled part)
+const msg = new TextComponent({
+  text: "Click me",
+  color: "aqua",
+  bold: true,
+  clickEvent: { action: "run_command", value: "help" },
+  hoverEvent: { action: "show_text", value: "Runs /help" }
+});
+```
+
+```js multiple parts
+const msg = new TextComponent(
+  { text: "Name: ", bold: true },
+  { text: "Steve", color: "green" }
+);
+```
+
+The JS object form accepts these style keys:
+
+| Key | Type | Description |
+|---|---|---|
+| `text` | `string` | The text content (required) |
+| `color` | `string` | Color name, hex (`#RRGGBB`), or `&` code color name |
+| `bold` | `boolean` | Bold text |
+| `italic` | `boolean` | Italic text |
+| `underline` | `boolean` | Underlined text |
+| `strikethrough` | `boolean` | Strikethrough text |
+| `obfuscated` | `boolean` | Obfuscated (scrambled) text |
+| `clickEvent` | `{ action, value }` | Click action (`run_command`, `open_url`, `suggest_command`, `copy_to_clipboard`) |
+| `hoverEvent` | `{ action, value }` | Hover action (`show_text`, `show_item`, `show_entity`) |
+| `insertion` | `string` | Text inserted into chat on shift-click |
+| `font` | `string` | Font identifier |
+
+---
+
+### Sending a TextComponent
+
+```js send as chat
+const msg = new TextComponent("&bHello!");
+msg.chat();
+```
+
+```js send as action bar
+new TextComponent("&eReady!").actionBar();
+```
+
+---
+
+### Reading text
+
+```js get text content
+const msg = new TextComponent("&aHello &cWorld");
+ChatLib.chat(msg.unformattedText); // "Hello World"
+ChatLib.chat(msg.formattedText);   // "§aHello §cWorld"
+```
+
+<ResponseField name="unformattedText" type="string">
+  All parts concatenated without formatting codes.
+</ResponseField>
+
+<ResponseField name="formattedText" type="string">
+  All parts concatenated with formatting codes.
+</ResponseField>
+
+---
+
+### Immutable modification
+
+All modification methods return a new `TextComponent` rather than mutating the original.
+
+#### `withText(value)`
+
+Returns a new `TextComponent` with `value` appended to the end. Accepts any type the constructor accepts.
+
+```js append text
+const base = new TextComponent("Hello");
+const extended = base.withText({ text: " World", color: "green" });
+extended.chat();
+```
+
+---
+
+#### `withTextAt(index, value)`
+
+Returns a new `TextComponent` with `value` inserted at the given part index.
+
+---
+
+#### `withoutTextAt(index)`
+
+Returns a new `TextComponent` with the part at `index` removed.
+
+---
+
+#### `withChatLineId(id?)`
+
+Assigns a numeric chat line ID to the message. Passing no argument generates a random ID. The ID can later be used with `ChatLib.editChat()` and `ChatLib.deleteChat()`.
+
+```js trackable message
+const msg = new TextComponent("Processing...").withChatLineId(99);
+msg.chat();
+
+// Update it later
+ChatLib.editChat(99, new TextComponent("Done!"));
+```
+
+---
+
+#### `withRecursive(recursive?)`
+
+When `true`, sending this `TextComponent` via `.chat()` or `.actionBar()` will fire matching ChatTriggers triggers as if the message were received from the server.
+
+```js simulate with TextComponent
+new TextComponent("[Server] Welcome!").withRecursive().chat();
+```
+
+---
+
+### Editing and deleting
+
+```js edit via method
+const msg = new TextComponent("Old text");
+msg.chat();
+msg.edit("New text");
+```
+
+```js delete via method
+const msg = new TextComponent("Remove me");
+msg.chat();
+msg.delete();
+```
+
+---
+
+### Iterating parts
+
+`TextComponent` exposes its parts as iterable `NativeObject` values.
+
+```js iterate parts
+const msg = new TextComponent("&aHello &cWorld");
+for (const part of msg) {
+  ChatLib.chat(part.text + " (bold: " + (part.bold || false) + ")");
+}
+```
+
+Each part object can contain: `text`, `color`, `bold`, `italic`, `underline`, `strikethrough`, `obfuscated`, `clickEvent`, `hoverEvent`, `insertion`, `font`.

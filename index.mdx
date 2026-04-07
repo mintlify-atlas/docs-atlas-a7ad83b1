@@ -1,97 +1,71 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "ChatTriggers"
+description: "Live JavaScript scripting and client modification for Minecraft Fabric 1.21"
 ---
 
-## Setting up
+ChatTriggers (CT) is a Fabric mod for Minecraft that lets you write JavaScript to react to in-game events, modify the client, and build reusable modules — all without restarting the game. You get a rich event system, a built-in module ecosystem, and direct access to Minecraft internals when you need it.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Download and set up ChatTriggers for Minecraft Fabric 1.21
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Write your first module in minutes
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Triggers" icon="bolt" href="/concepts/triggers">
+    React to chat, rendering, world events, and more
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api/client">
+    Explore all built-in APIs and classes
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What you can do with ChatTriggers
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="Filter chat messages" icon="comment-slash">
+    Cancel or modify incoming and outgoing chat before they appear
+  </Card>
+  <Card title="Custom commands" icon="terminal">
+    Register your own `/commands` with full argument handling
+  </Card>
+  <Card title="Custom HUD overlays" icon="layer-group">
+    Draw text, shapes, and images directly onto the game screen
+  </Card>
+  <Card title="Dynamic Mixins" icon="puzzle-piece">
+    Hook into arbitrary Minecraft methods without a compile step
+  </Card>
+  <Card title="Module ecosystem" icon="cubes">
+    Import and share modules from the ChatTriggers website
+  </Card>
+  <Card title="Live reload" icon="rotate">
+    Edit scripts and reload with `/ct load` — no game restart needed
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Get started
 
-## Need inspiration?
+<Steps>
+  <Step title="Install Fabric and ChatTriggers">
+    Download [Fabric](https://fabricmc.net/wiki/install) for Minecraft 1.21, then grab the latest ChatTriggers `.jar` from [GitHub Releases](https://github.com/Synnerz/ctjs/releases) and place it in your `mods/` folder.
+  </Step>
+  <Step title="Create your first module">
+    Navigate to `.minecraft/config/ChatTriggers/modules/` (or run `/ct files` in-game), create a new folder with your module name, and add a `metadata.json` and `index.js`.
+  </Step>
+  <Step title="Write your first trigger">
+    Open `index.js` and use `register()` to listen for events:
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+    ```js index.js
+    register('chat', event => {
+      ChatLib.chat('&aYou received a message!');
+    });
+    ```
+  </Step>
+  <Step title="Load your module">
+    Run `/ct load` in-game to load your scripts. Edit your code and reload at any time — no restart needed.
+  </Step>
+</Steps>
+
+<Tip>
+  Browse community modules at [chattriggers.com/modules](https://www.chattriggers.com/modules). Import any module in-game with `/ct import moduleName`.
+</Tip>

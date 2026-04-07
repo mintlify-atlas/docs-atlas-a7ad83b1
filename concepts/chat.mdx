@@ -1,0 +1,247 @@
+---
+title: "Chat"
+description: "Send, receive, filter, and format chat messages"
+---
+
+ChatTriggers provides the `ChatLib` object and the `chat` trigger for full control over incoming and outgoing chat messages, including rich text formatting via `TextComponent`.
+
+## Sending messages
+
+### ChatLib.chat()
+
+Displays a message in chat visible only to you (client-side). The message is never sent to the server.
+
+```js Displaying a local message
+ChatLib.chat("Hello, world!");
+ChatLib.chat("&aThis text is green.");
+```
+
+### ChatLib.say()
+
+Sends a message to the server as if the player typed it in chat. Other players and the server can see it.
+
+```js Sending a message as the player
+ChatLib.say("Hello from my module!");
+```
+
+### ChatLib.actionBar()
+
+Displays text in the action bar (the area above the hotbar):
+
+```js Showing an action bar message
+ChatLib.actionBar("&eYou have 10 seconds left!");
+```
+
+---
+
+## Receiving and filtering messages
+
+The `chat` trigger fires every time a chat message is received. Use `.setChatCriteria()` to match specific messages. Variables in `${name}` placeholders are extracted and passed as arguments to your callback.
+
+```js Matching a chat pattern
+register('chat', (player, message, event) => {
+    ChatLib.chat(`&7[Intercepted] &f${player}: ${message}`);
+}).setChatCriteria("<${player}> ${message}");
+```
+
+### Cancelling messages
+
+Call `cancel(event)` to prevent the message from appearing in chat:
+
+```js Hiding an annoying server message
+register('chat', (event) => {
+    cancel(event);
+}).setChatCriteria("Check out our store at www.some-mc-server.com for 50% off!");
+```
+
+### Accessing the message object
+
+The last argument to a `chat` trigger callback is always the event. Access the full `TextComponent` message via `event.message`:
+
+```js Reading the raw message
+register('chat', (event) => {
+    const msg = event.message;
+    ChatLib.chat("Unformatted: " + msg.unformattedText);
+    ChatLib.chat("Formatted: " + msg.formattedText);
+});
+```
+
+### Match position
+
+By default, `.setChatCriteria()` requires the criteria to match the entire message. Use these methods to change the match position:
+
+| Method | Description |
+|---|---|
+| `.setContains()` | The criteria can appear anywhere in the message. |
+| `.setStart()` | The criteria must match from the start of the message. |
+| `.setEnd()` | The criteria must match at the end of the message. |
+
+```js Partial match example
+register('chat', (event) => {
+    cancel(event);
+}).setChatCriteria("store").setContains();
+```
+
+---
+
+## Testing with simulateChat
+
+`ChatLib.simulateChat()` injects a fake incoming message that fires `chat` triggers just like a real server message. Use it to test your triggers without waiting for specific in-game events:
+
+```js Testing a trigger
+ChatLib.simulateChat("<TestPlayer> Hello there!");
+```
+
+---
+
+## Clearing and deleting messages
+
+Remove all messages from chat:
+
+```js Clearing the chat window
+ChatLib.clearChat();
+```
+
+Delete a specific message by its text content:
+
+```js Deleting a specific message
+ChatLib.deleteChat("This message will be removed.");
+```
+
+You can also delete by a `TextComponent` instance, a regular expression, or a chat line ID:
+
+```js Deleting by chat line ID
+const msg = new TextComponent("Track me").withChatLineId(42);
+msg.chat();
+
+// Later, delete it:
+ChatLib.deleteChat(42);
+```
+
+---
+
+## TextComponent
+
+`TextComponent` represents a rich text message with optional formatting, click events, and hover events.
+
+### Creating a TextComponent
+
+Pass a plain string with formatting codes:
+
+```js Creating a TextComponent
+const tc = new TextComponent("&aGreen text &cred text");
+tc.chat();
+```
+
+Pass a JS object with style properties for full control:
+
+```js TextComponent with style object
+const tc = new TextComponent({
+    text: "Click me!",
+    color: "gold",
+    bold: true,
+    clickEvent: { action: "run_command", value: "/spawn" },
+    hoverEvent: { action: "show_text", value: "Teleport to spawn" }
+});
+tc.chat();
+```
+
+### Appending text
+
+`TextComponent` instances are immutable. Use `.withText()` to append:
+
+```js Appending to a TextComponent
+const base = new TextComponent("&7Hello, ");
+const full = base.withText({ text: "world!", color: "green", bold: true });
+full.chat();
+```
+
+### Sending to chat or action bar
+
+```js Sending a TextComponent
+const msg = new TextComponent("&bInfo message");
+
+// Show in chat (client-side only)
+msg.chat();
+
+// Show in action bar
+msg.actionBar();
+```
+
+---
+
+## Color codes
+
+Use `&` followed by a code character to apply color or formatting. `ChatLib.addColor()` converts `&` codes to Minecraft's internal `§` format automatically.
+
+### Colors
+
+| Code | Color |
+|---|---|
+| `&0` | Black |
+| `&1` | Dark blue |
+| `&2` | Dark green |
+| `&3` | Dark aqua |
+| `&4` | Dark red |
+| `&5` | Dark purple |
+| `&6` | Gold |
+| `&7` | Gray |
+| `&8` | Dark gray |
+| `&9` | Blue |
+| `&a` | Green |
+| `&b` | Aqua |
+| `&c` | Red |
+| `&d` | Light purple |
+| `&e` | Yellow |
+| `&f` | White |
+
+### Formatting
+
+| Code | Effect |
+|---|---|
+| `&k` | Obfuscated (random characters) |
+| `&l` | Bold |
+| `&m` | Strikethrough |
+| `&n` | Underline |
+| `&o` | Italic |
+| `&r` | Reset all formatting |
+
+```js Using color and formatting codes
+ChatLib.chat("&lBold &r&cred &agreen &eand yellow");
+```
+
+You can also strip all formatting codes from a string:
+
+```js Removing formatting
+const clean = ChatLib.removeFormatting("&aGreen &lBold text");
+// clean === "Green Bold text"
+```
+
+---
+
+## Editing sent messages
+
+Replace an already-sent chat line with new content. This is useful for status displays that update over time.
+
+```js Editing a chat message by ID
+const lineId = 99;
+
+// Send the initial message with a known ID
+new TextComponent("Loading...").withChatLineId(lineId).chat();
+
+// Later, replace it
+ChatLib.editChat(lineId, new TextComponent("&aDone!"));
+```
+
+---
+
+## Additional utilities
+
+| Method | Description |
+|---|---|
+| `ChatLib.getChatLines()` | Returns the last 1000 chat lines as formatted strings. |
+| `ChatLib.getChatBreak(separator)` | Returns a string of `separator` repeated to fill one chat line. Defaults to `"-"`. |
+| `ChatLib.getCenteredText(text)` | Returns `text` padded with spaces so it appears centered in chat. |
+| `ChatLib.copyToClipboard(text)` | Copies `text` to the system clipboard. |
+| `ChatLib.replaceFormatting(text)` | Replaces Minecraft `§` codes with `&` codes. |
+| `ChatLib.removeFormatting(text)` | Strips all color and formatting codes from a string. |

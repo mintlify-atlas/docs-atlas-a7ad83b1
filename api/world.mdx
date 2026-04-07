@@ -1,0 +1,385 @@
+---
+title: "World"
+description: "Query and interact with the current Minecraft world"
+---
+
+The `World` object provides access to the currently loaded Minecraft world. Use it to read world state, retrieve blocks and entities, spawn particles, and inspect the world border.
+
+<Warning>
+  Most methods on `World` will throw or return empty results when no world is loaded. Always check `World.isLoaded()` before calling world-dependent methods in contexts where a world may not be present.
+</Warning>
+
+## Core methods
+
+### `World.toMC()`
+
+Returns the underlying `ClientLevel` instance from Minecraft. Use this when you need to call Minecraft internals directly.
+
+```js
+const level = World.toMC();
+```
+
+**Returns:** `ClientLevel | null`
+
+---
+
+### `World.isLoaded()`
+
+Returns `true` if a world is currently loaded (i.e., the player is in a world).
+
+```js
+if (World.isLoaded()) {
+  ChatLib.chat("You are in a world.");
+}
+```
+
+**Returns:** `boolean`
+
+---
+
+### `World.getTime()`
+
+Returns the current in-game day time (game ticks). This is equivalent to `level.dayTime`.
+
+```js
+const time = World.getTime();
+ChatLib.chat("Day time: " + time);
+```
+
+**Returns:** `long` (`-1` if no world is loaded)
+
+---
+
+### `World.isRaining()`
+
+Returns `true` if it is currently raining in the world.
+
+```js
+if (World.isRaining()) {
+  ChatLib.chat("It's raining!");
+}
+```
+
+**Returns:** `boolean`
+
+---
+
+### `World.getRainingStrength()`
+
+Returns the current rain intensity as a float from `0.0` to `1.0`.
+
+**Returns:** `float` (`-1` if no world is loaded)
+
+---
+
+### `World.getDifficulty()`
+
+Returns the current world difficulty.
+
+```js
+const difficulty = World.getDifficulty();
+ChatLib.chat("Difficulty: " + difficulty);
+```
+
+**Returns:** `Settings.Difficulty | null`
+
+---
+
+### `World.getTicksPerSecond()`
+
+Returns the current server TPS. On Minecraft 1.20.3+ this is variable; on earlier versions it is always 20.
+
+```js
+ChatLib.chat("TPS: " + World.getTicksPerSecond());
+```
+
+**Returns:** `int`
+
+---
+
+## Block methods
+
+### `World.getBlockAt(x, y, z)` / `World.getBlockAt(pos)`
+
+Returns the `Block` at the given world coordinates or `BlockPos`.
+
+<ParamField path="x" type="Number">
+  The X coordinate.
+</ParamField>
+<ParamField path="y" type="Number">
+  The Y coordinate.
+</ParamField>
+<ParamField path="z" type="Number">
+  The Z coordinate.
+</ParamField>
+
+```js
+// Using coordinates
+const block = World.getBlockAt(100, 64, 200);
+ChatLib.chat("Block: " + block.getType().getRegistryName());
+
+// Using BlockPos
+const pos = new BlockPos(Player.getX(), Player.getY(), Player.getZ());
+const blockUnder = World.getBlockAt(pos.down());
+ChatLib.chat("Block at feet: " + blockUnder.getType().getName());
+```
+
+**Returns:** `Block`
+
+---
+
+### `World.getBlockStateAt(pos)`
+
+Returns the raw Minecraft `BlockState` at the given `BlockPos`.
+
+<ParamField path="pos" type="BlockPos">
+  The block position.
+</ParamField>
+
+**Returns:** `BlockState`
+
+---
+
+### `World.getSkyLightLevel(x, y, z)` / `World.getSkyLightLevel(pos)`
+
+Returns the sky light level at the given position (matches the F3 debug display).
+
+**Returns:** `int`
+
+---
+
+### `World.getBlockLightLevel(x, y, z)` / `World.getBlockLightLevel(pos)`
+
+Returns the block light level at the given position (matches the F3 debug display).
+
+**Returns:** `int`
+
+---
+
+## Entity methods
+
+### `World.getAllPlayers()`
+
+Returns all players currently in the loaded world as a list of `PlayerMP` objects.
+
+```js
+const players = World.getAllPlayers();
+players.forEach(p => ChatLib.chat(p.getName()));
+```
+
+**Returns:** `List<PlayerMP>`
+
+---
+
+### `World.getPlayerByName(name)`
+
+Returns the player with the given username, or `null` if they are not in a loaded chunk.
+
+<ParamField path="name" type="String">
+  The player's username.
+</ParamField>
+
+```js
+const steve = World.getPlayerByName("Steve");
+if (steve) {
+  ChatLib.chat("Found Steve at " + steve.getX());
+}
+```
+
+**Returns:** `PlayerMP | null`
+
+---
+
+### `World.hasPlayer(name)`
+
+Returns `true` if a player with the given name is currently loaded.
+
+**Returns:** `boolean`
+
+---
+
+### `World.getAllEntities()`
+
+Returns all loaded entities in the world.
+
+```js
+const entities = World.getAllEntities();
+ChatLib.chat("Loaded entities: " + entities.length);
+```
+
+**Returns:** `List<Entity>`
+
+---
+
+### `World.getAllEntitiesOfType(clazz)`
+
+Returns all loaded entities that are instances of the given Java class.
+
+<ParamField path="clazz" type="Class">
+  The Java class to filter by. Use `Java.type("...").class` to obtain the class object.
+</ParamField>
+
+```js
+const ZombieClass = Java.type("net.minecraft.world.entity.monster.Zombie").class;
+const zombies = World.getAllEntitiesOfType(ZombieClass);
+ChatLib.chat("Zombies nearby: " + zombies.length);
+```
+
+**Returns:** `List<Entity>`
+
+---
+
+### `World.getAllBlockEntities()`
+
+Returns all block entities (formerly "tile entities") across all loaded chunks.
+
+```js
+const blockEntities = World.getAllBlockEntities();
+ChatLib.chat("Block entities: " + blockEntities.length);
+```
+
+**Returns:** `List<BlockEntity>`
+
+---
+
+### `World.getAllBlockEntitiesOfType(clazz)`
+
+Returns all block entities that are instances of the given class.
+
+<ParamField path="clazz" type="Class">
+  The Java class to filter by.
+</ParamField>
+
+**Returns:** `List<BlockEntity>`
+
+---
+
+## Chunk methods
+
+### `World.getChunk(x, y, z)`
+
+Returns the `Chunk` at the block coordinates `(x, y, z)`.
+
+<ParamField path="x" type="int">X block coordinate.</ParamField>
+<ParamField path="y" type="int">Y block coordinate.</ParamField>
+<ParamField path="z" type="int">Z block coordinate.</ParamField>
+
+**Returns:** `Chunk`
+
+---
+
+## World spawn
+
+`World.spawn` is a `SpawnWrapper` instance that exposes the world's spawn point.
+
+| Method | Returns | Description |
+|--------|---------|-------------|
+| `World.spawn.getX()` | `int` | Spawn X coordinate |
+| `World.spawn.getY()` | `int` | Spawn Y coordinate |
+| `World.spawn.getZ()` | `int` | Spawn Z coordinate |
+
+```js
+const sx = World.spawn.getX();
+const sy = World.spawn.getY();
+const sz = World.spawn.getZ();
+ChatLib.chat(`World spawn: ${sx}, ${sy}, ${sz}`);
+```
+
+---
+
+## World border
+
+`World.border` is a `BorderWrapper` instance for reading the world border state.
+
+| Method | Returns | Description |
+|--------|---------|-------------|
+| `World.border.getCenterX()` | `double` | Border center X |
+| `World.border.getCenterZ()` | `double` | Border center Z |
+| `World.border.getSize()` | `double` | Current border diameter |
+| `World.border.getTargetSize()` | `double` | Target border diameter (when shrinking/expanding) |
+| `World.border.getTimeUntilTarget()` | `long` | Ticks until the border reaches its target size |
+
+```js
+const size = World.border.getSize();
+ChatLib.chat("World border size: " + size);
+```
+
+---
+
+## Particles
+
+`World.particle` is a `ParticleWrapper` for spawning client-side particles.
+
+### `World.particle.getParticleNames()`
+
+Returns all valid particle names you can pass to `spawnParticle`.
+
+```js
+const names = World.particle.getParticleNames();
+ChatLib.chat("Available particles: " + names.length);
+```
+
+**Returns:** `List<String>`
+
+---
+
+### `World.particle.spawnParticle(particle, x, y, z, xSpeed, ySpeed, zSpeed)`
+
+Spawns a particle at the given position with the given velocity.
+
+<ParamField path="particle" type="String">
+  The particle name (e.g. `"flame"`, `"smoke"`, `"heart"`). See `getParticleNames()`.
+</ParamField>
+<ParamField path="x" type="double">X position.</ParamField>
+<ParamField path="y" type="double">Y position.</ParamField>
+<ParamField path="z" type="double">Z position.</ParamField>
+<ParamField path="xSpeed" type="double">Velocity in the X direction.</ParamField>
+<ParamField path="ySpeed" type="double">Velocity in the Y direction.</ParamField>
+<ParamField path="zSpeed" type="double">Velocity in the Z direction.</ParamField>
+
+```js
+// Spawn a flame particle at the player's position
+World.particle.spawnParticle(
+  "flame",
+  Player.getX(),
+  Player.getY() + 1,
+  Player.getZ(),
+  0, 0.1, 0
+);
+```
+
+**Returns:** `Particle | null`
+
+---
+
+## Examples
+
+### Get the block type at the player's feet
+
+```js
+const pos = new BlockPos(Player.getX(), Player.getY() - 1, Player.getZ());
+const block = World.getBlockAt(pos);
+ChatLib.chat("Standing on: " + block.getType().getName());
+```
+
+### List all nearby players
+
+```js
+const players = World.getAllPlayers();
+const myName = Player.getName();
+
+players
+  .filter(p => p.getName() !== myName)
+  .forEach(p => ChatLib.chat("Nearby: " + p.getName()));
+```
+
+### Check light levels at your position
+
+```js
+const x = Math.floor(Player.getX());
+const y = Math.floor(Player.getY());
+const z = Math.floor(Player.getZ());
+
+ChatLib.chat("Sky light: " + World.getSkyLightLevel(x, y, z));
+ChatLib.chat("Block light: " + World.getBlockLightLevel(x, y, z));
+```

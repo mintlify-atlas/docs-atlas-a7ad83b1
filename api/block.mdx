@@ -1,0 +1,479 @@
+---
+title: "Block & BlockType"
+description: "Interact with blocks and block types in the world"
+---
+
+ChatTriggers provides three distinct but related classes for working with blocks:
+
+- **`Block`** — a reference to a placed block at a specific position in the world
+- **`BlockType`** — a wrapper around a block's type (e.g. `minecraft:stone`), independent of position
+- **`BlockPos`** — an integer 3D coordinate used to identify block positions
+- **`BlockFace`** — an enum representing the six cardinal faces of a block
+
+---
+
+## Block
+
+A `Block` is an immutable reference to a block placed in the world. It bundles a `BlockType`, a `BlockPos`, and an optional `BlockFace` (used when a specific face is targeted, such as from `Player.lookingAt()`).
+
+```js
+const block = World.getBlockAt(100, 64, 200);
+```
+
+### Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `block.type` | `BlockType` | The type of block |
+| `block.pos` | `BlockPos` | The position of the block |
+| `block.face` | `BlockFace \| null` | The face being referenced, if any |
+| `block.x` | `int` | Shorthand for `block.pos.x` |
+| `block.y` | `int` | Shorthand for `block.pos.y` |
+| `block.z` | `int` | Shorthand for `block.pos.z` |
+
+---
+
+### `block.getState()`
+
+Returns the raw Minecraft `BlockState` for this block's position. Returns `null` if no world is loaded.
+
+```js
+const state = World.getBlockAt(0, 64, 0).getState();
+```
+
+**Returns:** `BlockState | null`
+
+---
+
+### `block.withType(type)`
+
+Returns a new `Block` with the given `BlockType`, keeping the same position and face.
+
+**Returns:** `Block`
+
+---
+
+### `block.withPos(pos)`
+
+Returns a new `Block` with the given `BlockPos`, keeping the same type and face.
+
+**Returns:** `Block`
+
+---
+
+### `block.withFace(face)`
+
+Returns a new `Block` narrowed to reference a specific face.
+
+**Returns:** `Block`
+
+---
+
+### Redstone power
+
+#### `block.isReceivingPower()`
+
+Returns `true` if the block is receiving redstone power from any adjacent block.
+
+```js
+const lever = World.getBlockAt(10, 64, 10);
+if (lever.isReceivingPower()) {
+  ChatLib.chat("Lever is powered!");
+}
+```
+
+**Returns:** `boolean`
+
+---
+
+#### `block.getReceivingPower()`
+
+Returns the strength of redstone power being received by the block (0–15).
+
+**Returns:** `int`
+
+---
+
+#### `block.isEmittingPower(face?)`
+
+Returns `true` if the block is emitting redstone power. If `face` is provided, checks only that face; otherwise checks all faces.
+
+<ParamField path="face" type="BlockFace" default="null">
+  Optional face to check. Omit to check all faces.
+</ParamField>
+
+```js
+const isOn = World.getBlockAt(5, 64, 5).isEmittingPower(BlockFace.UP);
+```
+
+**Returns:** `boolean`
+
+---
+
+#### `block.getEmittingPower(face?)`
+
+Returns the power being emitted by the block (0–15). If `face` is omitted, returns the first non-zero power level found across all faces.
+
+<ParamField path="face" type="BlockFace" default="null">
+  Optional face to check.
+</ParamField>
+
+**Returns:** `int`
+
+---
+
+### Harvesting
+
+#### `block.canBeHarvested()`
+
+Returns `true` if the block can be mined with the item currently held in the player's hand.
+
+**Returns:** `boolean`
+
+---
+
+#### `block.canBeHarvestedWith(item)`
+
+Returns `true` if the block can be mined with the given `Item`.
+
+<ParamField path="item" type="Item">
+  The item to test.
+</ParamField>
+
+**Returns:** `boolean`
+
+---
+
+## BlockType
+
+`BlockType` is a wrapper around Minecraft's `Block` class. It describes a category of block (e.g. stone, dirt, oak planks) without any world position. Use `BlockType` when you only care about what a block *is*, not where it is.
+
+### Constructors
+
+```js
+// From registry name
+const stone = new BlockType("minecraft:stone");
+
+// From a Block object
+const blockType = World.getBlockAt(0, 64, 0).type;
+```
+
+You can also construct a `BlockType` from an `Item`, a numeric block ID, or another `BlockType`.
+
+---
+
+### `blockType.getRegistryName()`
+
+Returns the block's namespaced registry identifier, e.g. `minecraft:oak_planks`.
+
+```js
+const name = blockType.getRegistryName();
+ChatLib.chat("Registry name: " + name); // "minecraft:oak_planks"
+```
+
+**Returns:** `string`
+
+---
+
+### `blockType.getName()`
+
+Returns the block's localized display name, e.g. `"Oak Planks"`.
+
+```js
+ChatLib.chat("Block name: " + blockType.getName());
+```
+
+**Returns:** `string`
+
+---
+
+### `blockType.getTranslationKey()`
+
+Returns the block's translation key, e.g. `block.minecraft.oak_planks`.
+
+**Returns:** `string`
+
+---
+
+### `blockType.getID()`
+
+Returns the numeric registry index for this block type.
+
+**Returns:** `int`
+
+---
+
+### `blockType.getLightValue()`
+
+Returns the light level emitted by this block type (0–15).
+
+**Returns:** `int`
+
+---
+
+### `blockType.canProvidePower()`
+
+Returns `true` if blocks of this type can emit redstone power in their default state.
+
+**Returns:** `boolean`
+
+---
+
+### `blockType.isTranslucent()`
+
+Returns `true` if the block has sided transparency (e.g. glass, leaves).
+
+**Returns:** `boolean`
+
+---
+
+### `blockType.getDefaultState()`
+
+Returns the default `BlockState` for this block type.
+
+**Returns:** `BlockState`
+
+---
+
+### `blockType.withBlockPos(pos)`
+
+Creates a `Block` instance by combining this type with a `BlockPos`.
+
+<ParamField path="pos" type="BlockPos">
+  The world position.
+</ParamField>
+
+```js
+const pos = new BlockPos(0, 64, 0);
+const block = new BlockType("minecraft:stone").withBlockPos(pos);
+```
+
+**Returns:** `Block`
+
+---
+
+## BlockPos
+
+`BlockPos` represents an integer 3D coordinate in the world. It extends `Vec3i` and supports vector arithmetic.
+
+### Constructors
+
+```js
+// From integers
+const pos = new BlockPos(10, 64, -50);
+
+// From floats (floors each component)
+const pos2 = new BlockPos(Player.getX(), Player.getY(), Player.getZ());
+
+// From an Entity
+const pos3 = new BlockPos(Player.toMC());
+```
+
+### Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `pos.x` | `int` | X coordinate |
+| `pos.y` | `int` | Y coordinate |
+| `pos.z` | `int` | Z coordinate |
+
+---
+
+### Directional offsets
+
+These methods return a new `BlockPos` offset by `n` blocks (default `1`) in the given direction.
+
+| Method | Description |
+|--------|-------------|
+| `pos.up(n?)` | Move up by `n` |
+| `pos.down(n?)` | Move down by `n` |
+| `pos.north(n?)` | Move north by `n` |
+| `pos.south(n?)` | Move south by `n` |
+| `pos.east(n?)` | Move east by `n` |
+| `pos.west(n?)` | Move west by `n` |
+
+```js
+const pos = new BlockPos(0, 64, 0);
+const above = pos.up();       // (0, 65, 0)
+const twoBelow = pos.down(2); // (0, 62, 0)
+```
+
+---
+
+### `pos.offset(face, n?)`
+
+Returns a new `BlockPos` offset by `n` in the direction of the given `BlockFace`.
+
+<ParamField path="face" type="BlockFace">
+  The face direction to offset toward.
+</ParamField>
+<ParamField path="n" type="int" default="1">
+  Number of blocks to offset.
+</ParamField>
+
+```js
+const neighbor = pos.offset(BlockFace.NORTH, 3);
+```
+
+**Returns:** `BlockPos`
+
+---
+
+### `pos.distanceTo(other)`
+
+Returns the Euclidean distance between this position and another `BlockPos`.
+
+<ParamField path="other" type="BlockPos">
+  The other position.
+</ParamField>
+
+```js
+const a = new BlockPos(0, 64, 0);
+const b = new BlockPos(3, 64, 4);
+ChatLib.chat("Distance: " + a.distanceTo(b)); // 5.0
+```
+
+**Returns:** `double`
+
+---
+
+### Vector operations (inherited from `Vec3i`)
+
+| Method | Description |
+|--------|-------------|
+| `pos.translated(dx, dy, dz)` | Returns a new pos shifted by the given deltas |
+| `pos.scaled(scale)` | Multiplies all components by `scale` |
+| `pos.scaled(xScale, yScale, zScale)` | Multiplies components individually |
+| `pos.crossProduct(other)` | Cross product with another `Vec3i` |
+| `pos.dotProduct(other)` | Dot product with another `Vec3i` |
+| `pos.magnitude()` | Euclidean length of the position vector |
+
+---
+
+## BlockFace
+
+`BlockFace` is an enum representing one of the six cardinal directions. Use it to specify which face of a block you are interacting with.
+
+### Values
+
+| Value | Direction | Offset |
+|-------|-----------|--------|
+| `BlockFace.UP` | Positive Y | (0, 1, 0) |
+| `BlockFace.DOWN` | Negative Y | (0, -1, 0) |
+| `BlockFace.NORTH` | Negative Z | (0, 0, -1) |
+| `BlockFace.SOUTH` | Positive Z | (0, 0, 1) |
+| `BlockFace.EAST` | Positive X | (1, 0, 0) |
+| `BlockFace.WEST` | Negative X | (-1, 0, 0) |
+
+<Note>
+  In ChatTriggers 3.0, `BlockFace` values use `UPPER_CASE` (e.g. `BlockFace.NORTH`). Earlier versions used different naming.
+</Note>
+
+---
+
+### `BlockFace.fromMC(direction)`
+
+Converts a Minecraft `Direction` enum value to a `BlockFace`.
+
+<ParamField path="direction" type="Direction">
+  The Minecraft `Direction` to convert.
+</ParamField>
+
+```js
+const face = BlockFace.fromMC(someDirection);
+```
+
+**Returns:** `BlockFace`
+
+---
+
+### `face.getOpposite()`
+
+Returns the face directly opposite this one (e.g. `UP` → `DOWN`).
+
+**Returns:** `BlockFace`
+
+---
+
+### `face.getOffsetX()` / `face.getOffsetY()` / `face.getOffsetZ()`
+
+Returns the unit offset for this face along the given axis (-1, 0, or 1).
+
+**Returns:** `int`
+
+---
+
+### Rotation helpers
+
+| Method | Description |
+|--------|-------------|
+| `face.rotateX()` | Rotate 90° around the X axis |
+| `face.rotateY()` | Rotate 90° around the Y axis |
+| `face.rotateZ()` | Rotate 90° around the Z axis |
+| `face.rotateAround(axis)` | Rotate around the specified axis (no-op if face is on that axis) |
+
+---
+
+### `BlockFace.Plane`
+
+The `BlockFace.Plane` enum groups faces into `HORIZONTAL` (N/S/E/W) and `VERTICAL` (UP/DOWN). Use `plane.facings()` to get the faces in that group.
+
+```js
+// Check if a face is horizontal
+const isHorizontal = BlockFace.NORTH.axis.plane === BlockFace.Plane.HORIZONTAL;
+```
+
+---
+
+## Examples
+
+### Check the block type at the player's feet
+
+```js
+const pos = new BlockPos(Player.getX(), Player.getY() - 1, Player.getZ());
+const block = World.getBlockAt(pos);
+ChatLib.chat("Standing on: " + block.type.getName());
+```
+
+### Find the nearest powered block
+
+```js
+const px = Math.floor(Player.getX());
+const py = Math.floor(Player.getY());
+const pz = Math.floor(Player.getZ());
+
+for (let dx = -5; dx <= 5; dx++) {
+  for (let dz = -5; dz <= 5; dz++) {
+    const block = World.getBlockAt(px + dx, py, pz + dz);
+    if (block.isEmittingPower()) {
+      ChatLib.chat("Powered block at " + block.pos);
+    }
+  }
+}
+```
+
+### Check if the block in front can be harvested
+
+```js
+register("command", () => {
+  const lookingAt = Player.lookingAt();
+  if (lookingAt instanceof Block) {
+    if (lookingAt.canBeHarvested()) {
+      ChatLib.chat("You can harvest this block!");
+    } else {
+      ChatLib.chat("Wrong tool for " + lookingAt.type.getName());
+    }
+  }
+}).setName("canmine");
+```
+
+### Traverse a column of blocks
+
+```js
+const base = new BlockPos(0, 64, 0);
+for (let i = 0; i < 10; i++) {
+  const pos = base.up(i);
+  const block = World.getBlockAt(pos);
+  ChatLib.chat(`y=${pos.y}: ${block.type.getRegistryName()}`);
+}
+```

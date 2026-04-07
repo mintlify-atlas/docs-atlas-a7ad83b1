@@ -1,0 +1,440 @@
+---
+title: "Renderer"
+description: "Draw text, shapes, and 3D graphics onto the screen and world"
+---
+
+The `Renderer` object provides methods for drawing 2D elements onto the HUD (heads-up display) and for managing OpenGL state. For 3D world-space rendering, use `Renderer3d`.
+
+<Note>
+All 2D HUD rendering must happen inside a `renderOverlay` trigger. Drawing outside of a render trigger produces undefined behavior.
+</Note>
+
+## Quick start
+
+```js
+register('renderOverlay', () => {
+  Renderer.drawString("Hello, HUD!", 10, 10);
+});
+```
+
+---
+
+## 2D Rendering (`Renderer`)
+
+### Color constants
+
+`Renderer` exposes named color constants as packed `long` ARGB values:
+
+| Constant | Color |
+|----------|-------|
+| `Renderer.BLACK` | Black |
+| `Renderer.DARK_BLUE` | Dark blue |
+| `Renderer.DARK_GREEN` | Dark green |
+| `Renderer.DARK_AQUA` | Dark aqua |
+| `Renderer.DARK_RED` | Dark red |
+| `Renderer.DARK_PURPLE` | Dark purple |
+| `Renderer.GOLD` | Gold |
+| `Renderer.GRAY` | Gray |
+| `Renderer.DARK_GRAY` | Dark gray |
+| `Renderer.BLUE` | Blue |
+| `Renderer.GREEN` | Green |
+| `Renderer.AQUA` | Aqua |
+| `Renderer.RED` | Red |
+| `Renderer.LIGHT_PURPLE` | Light purple |
+| `Renderer.YELLOW` | Yellow |
+| `Renderer.WHITE` | White |
+
+### Screen dimensions
+
+```js
+Renderer.screen.getWidth()   // screen width in pixels
+Renderer.screen.getHeight()  // screen height in pixels
+Renderer.screen.getScale()   // GUI scale factor
+```
+
+---
+
+### Text
+
+#### `Renderer.drawString(text, x, y, color?, shadow?)`
+
+Draws a string on the screen.
+
+<ParamField path="text" type="string" required>
+  The text to draw.
+</ParamField>
+
+<ParamField path="x" type="number" required>
+  X position in screen pixels.
+</ParamField>
+
+<ParamField path="y" type="number" required>
+  Y position in screen pixels.
+</ParamField>
+
+<ParamField path="color" type="long">
+  ARGB color value. Use `Renderer.getColor()` or a constant such as `Renderer.WHITE`. Defaults to white.
+</ParamField>
+
+<ParamField path="shadow" type="boolean">
+  Whether to draw a drop shadow. Defaults to `false`.
+</ParamField>
+
+#### `Renderer.drawStringWithShadow(text, x, y, color?)`
+
+Convenience wrapper for `drawString` that always draws a shadow.
+
+#### `Renderer.getStringWidth(text)`
+
+Returns the pixel width of the given string using the current font renderer.
+
+#### `Renderer.getFontRenderer()`
+
+Returns the underlying Minecraft `TextRenderer` instance for advanced use.
+
+---
+
+### Rectangles
+
+#### `Renderer.drawRect(color, x, y, width, height)`
+
+Draws a filled rectangle.
+
+```js
+register('renderOverlay', () => {
+  const bg = Renderer.getColor(0, 0, 0, 128); // semi-transparent black
+  Renderer.drawRect(bg, 5, 5, 100, 20);
+  Renderer.drawString("Status: OK", 10, 10, Renderer.GREEN);
+});
+```
+
+---
+
+### Images
+
+#### `Renderer.drawImage(image, x, y, width, height)`
+
+Draws an `Image` object on screen.
+
+<ParamField path="image" type="Image" required>
+  An `Image` loaded via `Image.fromFile()`, `Image.fromAsset()`, or `Image.fromUrl()`.
+</ParamField>
+
+<ParamField path="x" type="number" required>X position.</ParamField>
+<ParamField path="y" type="number" required>Y position.</ParamField>
+<ParamField path="width" type="number" required>Render width in pixels.</ParamField>
+<ParamField path="height" type="number" required>Render height in pixels.</ParamField>
+
+---
+
+### Lines and circles
+
+#### `Renderer.drawLine(color, x1, y1, x2, y2, width)`
+
+Draws a line between two points.
+
+#### `Renderer.drawCircle(color, x, y, radius, steps)`
+
+Draws a circle (polygon approximation). `steps` controls how smooth the circle is.
+
+---
+
+### Player
+
+#### `Renderer.drawPlayer(options)`
+
+Draws a player model. Pass an options object:
+
+```js
+Renderer.drawPlayer({
+  x: 100,
+  y: 200,
+  scale: 30,
+  rotate: true,
+  player: Player,  // optional, defaults to local player
+});
+```
+
+---
+
+### Color helpers
+
+#### `Renderer.getColor(r, g, b, a?)`
+
+Returns a packed `long` ARGB color value from components `0–255`. Alpha defaults to `255`.
+
+```js
+const red   = Renderer.getColor(255, 0, 0);
+const trans = Renderer.getColor(255, 0, 0, 128); // 50% transparent red
+```
+
+#### `Renderer.getRainbow(speed, offset?)`
+
+Returns a cycling rainbow color as a packed `long`.
+
+#### `Renderer.fixAlpha(color)`
+
+Ensures the alpha channel of a color is at least `0x1` (avoids rendering bugs with fully transparent colors).
+
+---
+
+### Matrix stack
+
+Use push/pop to isolate transformations:
+
+```js
+register('renderOverlay', () => {
+  Renderer.pushMatrix();
+  Renderer.translate(50, 50);
+  Renderer.scale(2);
+  Renderer.drawString("Big text", 0, 0);
+  Renderer.popMatrix();
+});
+```
+
+#### `Renderer.pushMatrix()`
+#### `Renderer.popMatrix()`
+#### `Renderer.translate(x, y, z?)`
+#### `Renderer.scale(x, y?, z?)`
+#### `Renderer.rotate(angle)` / `rotate(angle, x, y)` / `rotate(angle, x, y, z)`
+
+---
+
+### Blend / depth state
+
+All methods return `Renderer` for chaining.
+
+| Method | Description |
+|--------|-------------|
+| `Renderer.enableBlend()` | Enable alpha blending |
+| `Renderer.disableBlend()` | Disable alpha blending |
+| `Renderer.enableDepth()` | Enable depth testing |
+| `Renderer.disableDepth()` | Disable depth testing |
+| `Renderer.enableCull()` | Enable face culling |
+| `Renderer.disableCull()` | Disable face culling |
+| `Renderer.enableLighting()` | Enable lighting |
+| `Renderer.disableLighting()` | Disable lighting |
+| `Renderer.depthFunc(func)` | Set depth function (GL constant) |
+| `Renderer.depthMask(flag)` | Set depth mask write flag |
+| `Renderer.blendFunc(mode)` | Set blend function |
+| `Renderer.tryBlendFuncSeparate(src, dst, srcA, dstA)` | Set separate blend functions |
+| `Renderer.lineWidth(width)` | Set line width |
+
+---
+
+### Custom vertex drawing
+
+Use `begin()` → `pos()` → `color()` / `tex()` → `draw()` to submit raw geometry:
+
+```js
+register('renderOverlay', () => {
+  Renderer.begin(Renderer.DrawMode.QUADS, Renderer.VertexFormat.POSITION_COLOR);
+  Renderer.pos(10, 10).color(255, 0, 0);
+  Renderer.pos(50, 10).color(0, 255, 0);
+  Renderer.pos(50, 50).color(0, 0, 255);
+  Renderer.pos(10, 50).color(255, 255, 0);
+  Renderer.draw();
+});
+```
+
+#### `Renderer.begin(drawMode?, vertexFormat?, renderSnippet?)`
+
+Starts a new vertex buffer.
+
+<ParamField path="drawMode" type="Renderer.DrawMode">
+  One of `QUADS`, `TRIANGLES`, `TRIANGLE_FAN`, `TRIANGLE_STRIP`, `LINES`, `LINE_STRIP`. Defaults to `QUADS`.
+</ParamField>
+
+<ParamField path="vertexFormat" type="Renderer.VertexFormat">
+  One of `POSITION`, `POSITION_COLOR`, `POSITION_TEXTURE`, `POSITION_TEXTURE_COLOR`, `POSITION_COLOR_TEXTURE_LIGHT`, `POSITION_TEXTURE_COLOR_LIGHT`, `POSITION_TEXTURE_COLOR_NORMAL`, `POSITION_TEXTURE_LIGHT_COLOR`, `LINES`. Defaults to `POSITION_COLOR`.
+</ParamField>
+
+<ParamField path="renderSnippet" type="Renderer.RenderSnippet">
+  Optional pipeline render snippet for advanced rendering.
+</ParamField>
+
+#### `Renderer.pos(x, y, z?)`
+
+Adds a vertex position.
+
+#### `Renderer.color(r, g, b, a?)` (vertex)
+
+Sets the color for the current vertex (integer `0–255` or float `0.0–1.0` overloads available). Also accepts a packed `long`.
+
+#### `Renderer.colorize(r, g, b, a?)`
+
+Sets a global color to apply when rendering. Stored in `Renderer.colorized`.
+
+#### `Renderer.tex(u, v)`
+
+Sets the texture UV coordinate for the current vertex.
+
+#### `Renderer.normal(x, y, z)`
+
+Sets the normal vector for the current vertex.
+
+#### `Renderer.light(u, v)` / `Renderer.overlay(u, v)`
+
+Sets lighting / overlay UV coordinates.
+
+#### `Renderer.draw()`
+
+Finalizes and submits the vertex buffer to the GPU.
+
+---
+
+### Textures
+
+#### `Renderer.bindTexture(image, unit?)`
+
+Binds an `Image` as the active texture.
+
+#### `Renderer.deleteTexture(image)`
+
+Frees the GPU texture associated with an `Image`.
+
+---
+
+### Utilities
+
+#### `Renderer.getPartialTicks()`
+
+Returns the current partial ticks value (0.0–1.0) for smooth interpolation.
+
+#### `Renderer.getRenderPos(x, y, z)`
+
+Returns a `Vec3f` with the render offset applied — useful when placing 3D elements relative to world coordinates.
+
+---
+
+## 3D World Rendering (`Renderer3d`)
+
+<Warning>
+`Renderer3d` rendering must happen inside a `postRenderWorld` trigger. The old `Tessellator` class has been renamed to `Renderer3d`.
+</Warning>
+
+`Renderer3d` shares the same vertex-submission flow as `Renderer` but operates in world space. Unlike the old `Tessellator`, `begin()` no longer automatically translates to the player camera — use `Renderer.getRenderPos()` to get camera-relative coordinates.
+
+```js
+register('postRenderWorld', (partialTicks) => {
+  const pos = Player.getPos();
+
+  Renderer3d.begin(Renderer.DrawMode.QUADS, Renderer.VertexFormat.POSITION_COLOR);
+  Renderer3d.pos(pos.x - 0.5, pos.y,     pos.z - 0.5).color(255, 0, 0);
+  Renderer3d.pos(pos.x + 0.5, pos.y,     pos.z - 0.5).color(255, 0, 0);
+  Renderer3d.pos(pos.x + 0.5, pos.y + 1, pos.z + 0.5).color(255, 0, 0);
+  Renderer3d.pos(pos.x - 0.5, pos.y + 1, pos.z + 0.5).color(255, 0, 0);
+  Renderer3d.draw();
+});
+```
+
+### `Renderer3d` methods
+
+| Method | Description |
+|--------|-------------|
+| `Renderer3d.begin(drawMode?, vertexFormat?, renderSnippet?)` | Start a vertex buffer |
+| `Renderer3d.pos(x, y, z)` | Add a 3D vertex position |
+| `Renderer3d.color(r, g, b, a?)` | Set vertex color |
+| `Renderer3d.tex(u, v)` | Set texture UV |
+| `Renderer3d.normal(x, y, z)` | Set vertex normal |
+| `Renderer3d.light(u, v)` | Set lighting UV |
+| `Renderer3d.overlay(u, v)` | Set overlay UV |
+| `Renderer3d.lineWidth(width)` | Set line width |
+| `Renderer3d.draw()` | Submit the buffer |
+| `Renderer3d.drawLine(color, x1, y1, z1, x2, y2, z2, width)` | Draw a 3D line |
+| `Renderer3d.drawString(text, x, y, z, color?, shadow?, scale?, seeThrough?, background?, background?)` | Draw a floating 3D label |
+
+#### `Renderer3d.drawString` — floating text
+
+```js
+register('postRenderWorld', () => {
+  const pos = Player.getPos();
+  Renderer3d.drawString("I'm here!", pos.x, pos.y + 2, pos.z, Renderer.WHITE, false, 0.025, true);
+});
+```
+
+---
+
+## `Shape` class
+
+`Shape` lets you build reusable polygons and draw them each frame.
+
+```js
+const diamond = new Shape(Renderer.AQUA);
+diamond.addVertex(0, -20);
+diamond.addVertex(15, 0);
+diamond.addVertex(0, 20);
+diamond.addVertex(-15, 0);
+
+register('renderOverlay', () => {
+  Renderer.pushMatrix();
+  Renderer.translate(Renderer.screen.getWidth() / 2, Renderer.screen.getHeight() / 2);
+  diamond.draw();
+  Renderer.popMatrix();
+});
+```
+
+### `Shape` methods
+
+| Method | Description |
+|--------|-------------|
+| `new Shape(color)` | Create a shape with a packed `long` color |
+| `.addVertex(x, y)` | Append a vertex |
+| `.insertVertex(index, x, y)` | Insert a vertex at a specific index |
+| `.removeVertex(index)` | Remove a vertex by index |
+| `.clearVertices()` | Remove all vertices |
+| `.setCircle(x, y, radius, steps)` | Replace vertices with a circle |
+| `.setLine(x1, y1, x2, y2, width)` | Replace vertices with a line |
+| `.setColor(color)` | Change the fill color |
+| `.setDrawMode(drawMode)` | Change the `Renderer.DrawMode` |
+| `.getColor()` | Get the current color |
+| `.getDrawMode()` | Get the current draw mode |
+| `.getVertexes()` | Get the vertex list |
+| `.copy()` / `.clone()` | Return a copy of this shape |
+| `.draw()` | Render the shape |
+
+---
+
+## `Text` class
+
+`Text` is a configurable text object supporting wrapping, alignment, background, and scaling.
+
+```js
+const label = new Text("Lives: 3", 10, 10);
+label.setColor(Renderer.GREEN)
+     .setScale(1.5)
+     .setShadow(true);
+
+register('renderOverlay', (ctx) => {
+  label.draw(ctx);
+});
+```
+
+### `Text` constructor
+
+```js
+new Text(string)
+new Text(string, x, y)
+new Text(string, options)  // options object
+```
+
+### `Text` methods
+
+| Method | Description |
+|--------|-------------|
+| `.setString(text)` | Set the text content |
+| `.setX(x)` / `.setY(y)` | Set position |
+| `.setColor(color)` | Set text color (packed `long`) |
+| `.setScale(scale)` | Set render scale |
+| `.setShadow(bool)` | Toggle drop shadow |
+| `.setBackground(bool)` | Toggle background panel |
+| `.setBackgroundColor(color)` | Set background panel color |
+| `.setAlign(align)` | Set alignment: `Text.Align.LEFT`, `CENTER`, `RIGHT` |
+| `.setMaxWidth(px)` | Wrap text after this many pixels |
+| `.setMaxLines(n)` | Limit number of lines |
+| `.setFormatted(bool)` | Toggle Minecraft formatting codes |
+| `.draw(drawContext, x?, y?)` | Draw the text |
+| `.getWidth()` | Get rendered width |
+| `.getHeight()` | Get rendered height |
+| `.getLines()` | Get the list of wrapped lines |
+| `.exceedsMaxLines()` | Whether text was truncated |

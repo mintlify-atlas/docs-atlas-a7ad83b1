@@ -1,0 +1,581 @@
+---
+title: "Player"
+description: "Access information about the local player and other players"
+---
+
+`Player` is a singleton that gives you access to the local player — the character you are controlling. For other players in the world, use `PlayerMP`, which extends `LivingEntity`.
+
+---
+
+## Player (local)
+
+### `Player.toMC()`
+
+Returns the underlying `ClientPlayerEntity` instance.
+
+```js access mc player
+const mcPlayer = Player.toMC();
+```
+
+<ResponseField name="returns" type="ClientPlayerEntity">
+  The raw Minecraft local player.
+</ResponseField>
+
+---
+
+### `Player.getName()`
+
+Returns the local player's username.
+
+```js get player name
+ChatLib.chat("Hello, " + Player.getName() + "!");
+```
+
+<ResponseField name="returns" type="string">
+  The player's username.
+</ResponseField>
+
+---
+
+### `Player.getUUID()`
+
+Returns the local player's UUID.
+
+```js get uuid
+const uuid = Player.getUUID();
+ChatLib.chat(uuid.toString());
+```
+
+<ResponseField name="returns" type="UUID">
+  The player's UUID as a `java.util.UUID` object.
+</ResponseField>
+
+<Note>
+  In 3.0, `getUUID()` returns a `UUID` object instead of a plain string. Call `.toString()` on it if you need a string representation.
+</Note>
+
+---
+
+### `Player.getX()` / `Player.getY()` / `Player.getZ()`
+
+Returns the player's exact world-space X, Y, or Z coordinate.
+
+```js player coordinates
+ChatLib.chat(`X: ${Player.getX().toFixed(2)}`);
+ChatLib.chat(`Y: ${Player.getY().toFixed(2)}`);
+ChatLib.chat(`Z: ${Player.getZ().toFixed(2)}`);
+```
+
+<ResponseField name="returns" type="number">
+  The coordinate as a double.
+</ResponseField>
+
+---
+
+### `Player.getPos()`
+
+Returns the player's block position (floored coordinates).
+
+```js block position
+const pos = Player.getPos();
+ChatLib.chat(`Block: ${pos.getX()}, ${pos.getY()}, ${pos.getZ()}`);
+```
+
+<ResponseField name="returns" type="BlockPos">
+  The player's current block position.
+</ResponseField>
+
+---
+
+### `Player.getLastX()` / `Player.getLastY()` / `Player.getLastZ()`
+
+Returns the player's position from the previous tick. Useful for interpolation and movement detection.
+
+<ResponseField name="returns" type="number">
+  The position coordinate from the previous tick.
+</ResponseField>
+
+---
+
+### `Player.getMotionX()` / `Player.getMotionY()` / `Player.getMotionZ()`
+
+Returns the player's current velocity along each axis in blocks per tick.
+
+```js check if falling
+if (Player.getMotionY() < 0) {
+  ChatLib.chat("Player is falling.");
+}
+```
+
+<ResponseField name="returns" type="number">
+  The velocity component.
+</ResponseField>
+
+---
+
+### `Player.getYaw()`
+
+Returns the player's yaw (left/right rotation) in degrees.
+
+<ResponseField name="returns" type="number">
+  Yaw in degrees. Ranges from -180 to 180.
+</ResponseField>
+
+<Warning>
+  `getRawYaw()` was removed in 3.0 as it provided no additional value over `getYaw()`.
+</Warning>
+
+---
+
+### `Player.getPitch()`
+
+Returns the player's pitch (up/down tilt) in degrees.
+
+<ResponseField name="returns" type="number">
+  Pitch in degrees. Negative values look up, positive values look down.
+</ResponseField>
+
+---
+
+### `Player.facing()`
+
+Returns a string indicating which cardinal direction the player is facing: `"North"`, `"South"`, `"East"`, or `"West"`.
+
+```js facing direction
+ChatLib.chat("Facing: " + Player.facing());
+```
+
+<ResponseField name="returns" type="string">
+  The cardinal direction the player faces.
+</ResponseField>
+
+---
+
+### `Player.getHP()`
+
+Returns the player's current health.
+
+```js player health
+ChatLib.chat("HP: " + Player.getHP() + " / " + 20);
+```
+
+<ResponseField name="returns" type="number">
+  Current health points.
+</ResponseField>
+
+---
+
+### `Player.getHunger()`
+
+Returns the player's food level (0–20).
+
+<ResponseField name="returns" type="number">
+  Food level.
+</ResponseField>
+
+---
+
+### `Player.getSaturation()`
+
+Returns the player's current food saturation level.
+
+<ResponseField name="returns" type="number">
+  Saturation level.
+</ResponseField>
+
+---
+
+### `Player.getArmorPoints()`
+
+Returns the player's total armor points (0–20).
+
+<ResponseField name="returns" type="number">
+  Armor points.
+</ResponseField>
+
+---
+
+### `Player.getAirLevel()`
+
+Returns the remaining air supply in ticks (300 when fully surfaced).
+
+<ResponseField name="returns" type="number">
+  Remaining air ticks.
+</ResponseField>
+
+---
+
+### `Player.getXPLevel()`
+
+Returns the player's current experience level.
+
+```js xp level
+ChatLib.chat("Level: " + Player.getXPLevel());
+```
+
+<ResponseField name="returns" type="number">
+  Experience level.
+</ResponseField>
+
+---
+
+### `Player.getXPProgress()`
+
+Returns the progress toward the next level as a value between 0.0 and 1.0.
+
+<ResponseField name="returns" type="number">
+  XP progress (0.0–1.0).
+</ResponseField>
+
+---
+
+### `Player.getLightLevel()`
+
+Returns the combined light level (sky + block) at the player's position (0–15).
+
+<ResponseField name="returns" type="number">
+  Light level at the player's feet.
+</ResponseField>
+
+---
+
+### `Player.getBiome()`
+
+Returns the name of the biome the player is currently standing in.
+
+```js current biome
+ChatLib.chat("Biome: " + Player.getBiome());
+```
+
+<ResponseField name="returns" type="string">
+  The biome name.
+</ResponseField>
+
+---
+
+### `Player.isSneaking()`
+
+Returns `true` if the player is sneaking.
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `Player.isSprinting()`
+
+Returns `true` if the player is sprinting.
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `Player.isFlying()`
+
+Returns `true` if the player is flying (creative flight or elytra).
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `Player.isMoving()`
+
+Returns `true` if the player moved on the last tick.
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `Player.isSleeping()`
+
+Returns `true` if the player is sleeping in a bed.
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `Player.lookingAt()`
+
+Returns the object the player's crosshair is aimed at, or `null` when looking at empty air.
+
+```js looking at
+const target = Player.lookingAt();
+if (target) {
+  ChatLib.chat("Looking at: " + target.toString());
+}
+```
+
+<ResponseField name="returns" type="Block | Entity | Item | null">
+  The targeted object, or null when the player looks at nothing.
+</ResponseField>
+
+<Warning>
+  In 3.0, `lookingAt()` returns `null` when aimed at nothing. Previously it returned a `BlockType`. Update any null checks accordingly.
+</Warning>
+
+---
+
+### `Player.getHeldItem(hand?)`
+
+Returns the item the player is currently holding, or `null` if the hand is empty.
+
+<ParamField path="hand" type="Hand" default="Hand.MAIN_HAND">
+  Which hand to query. Omit for the main hand.
+</ParamField>
+
+<ResponseField name="returns" type="Item | null">
+  The held item, or null if the hand is empty.
+</ResponseField>
+
+---
+
+### `Player.getHeldItemIndex()`
+
+Returns the hotbar slot index (0–8) of the currently selected item.
+
+<ResponseField name="returns" type="number">
+  The selected hotbar slot index.
+</ResponseField>
+
+---
+
+### `Player.setHeldItemIndex(index)`
+
+Changes the selected hotbar slot.
+
+<ParamField path="index" type="number" required>
+  Hotbar slot index to select (0–8).
+</ParamField>
+
+---
+
+### `Player.getInventory()`
+
+Returns the player's inventory as an `Inventory` object. Use this to iterate items or check contents.
+
+```js player inventory
+const inv = Player.getInventory();
+const size = inv.getSize();
+ChatLib.chat("Inventory size: " + size);
+```
+
+<ResponseField name="returns" type="Inventory">
+  The player's inventory.
+</ResponseField>
+
+---
+
+### `Player.getContainer()`
+
+Returns the currently open container as an `Inventory`, or `null` if no container screen is open.
+
+<ResponseField name="returns" type="Inventory | null">
+  The open container inventory, or null.
+</ResponseField>
+
+---
+
+### `Player.armor`
+
+The `Player.armor` object exposes the player's equipped armor pieces.
+
+```js armor slots
+const helmet   = Player.armor.getHelmet();
+const chest    = Player.armor.getChestplate();
+const legs     = Player.armor.getLeggings();
+const boots    = Player.armor.getBoots();
+```
+
+Each method returns the `Item` in that slot, or `null` if nothing is equipped.
+
+---
+
+### `Player.getActivePotionEffects()`
+
+Returns a list of active `PotionEffect` instances on the local player.
+
+```js potion effects
+Player.getActivePotionEffects().forEach(effect => {
+  ChatLib.chat(effect.toString());
+});
+```
+
+<ResponseField name="returns" type="List<PotionEffect>">
+  All currently active potion effects.
+</ResponseField>
+
+---
+
+### `Player.getTeam()`
+
+Returns the scoreboard team the player belongs to, or `null` if not on any team.
+
+<ResponseField name="returns" type="Team | null">
+  The player's team.
+</ResponseField>
+
+---
+
+### `Player.getDisplayName()`
+
+Returns the player's display name as a `TextComponent`, which may include team prefixes and suffixes.
+
+<ResponseField name="returns" type="TextComponent">
+  The formatted display name.
+</ResponseField>
+
+---
+
+### `Player.setNametagName(component)`
+
+Overrides the nametag shown above the player's head.
+
+<ParamField path="component" type="TextComponent" required>
+  The text to display in the nametag.
+</ParamField>
+
+---
+
+### `Player.setTabDisplayName(component)`
+
+Overrides the name shown for this player in the tab list.
+
+<ParamField path="component" type="TextComponent" required>
+  The text to display in the tab list.
+</ParamField>
+
+---
+
+### `Player.draw(options)`
+
+Renders the local player model at the current draw position. Pass an options object to control scale, position, angles, and more.
+
+```js draw player
+register("renderOverlay", () => {
+  Player.draw({ x: 100, y: 200, scale: 30 });
+});
+```
+
+<ParamField path="options" type="object" required>
+  Rendering options — the same shape accepted by `Renderer.drawPlayer()`. Refer to the Renderer API for the full list of accepted fields.
+</ParamField>
+
+<Note>
+  In 3.0, `draw()` takes an options object instead of individual positional arguments, matching `Renderer.drawPlayer()`.
+</Note>
+
+---
+
+### `Player.asPlayerMP()`
+
+Returns the local player wrapped as a `PlayerMP` instance, letting you call `PlayerMP` methods on the local player.
+
+<ResponseField name="returns" type="PlayerMP">
+  The local player as a `PlayerMP`.
+</ResponseField>
+
+---
+
+## Example: report current position
+
+```js position report
+register("command", () => {
+  const x = Player.getX().toFixed(1);
+  const y = Player.getY().toFixed(1);
+  const z = Player.getZ().toFixed(1);
+  ChatLib.chat(`Position: ${x}, ${y}, ${z}`);
+}).setName("pos");
+```
+
+---
+
+## PlayerMP (other players)
+
+`PlayerMP` extends `LivingEntity` and represents other players visible in the world. Triggers such as `renderEntity` pass a `PlayerMP` when the entity being rendered is a player.
+
+### `playerMP.getDisplayName()`
+
+Returns the player's display name as a `TextComponent`.
+
+<ResponseField name="returns" type="TextComponent">
+  The formatted display name, including team prefix and suffix.
+</ResponseField>
+
+---
+
+### `playerMP.getPing()`
+
+Returns the player's server ping in milliseconds. Returns -1 if the ping is unknown.
+
+```js player ping
+const ping = playerMP.getPing();
+ChatLib.chat(playerMP.getName() + " ping: " + ping + "ms");
+```
+
+<ResponseField name="returns" type="number">
+  Ping in milliseconds, or -1 if unknown.
+</ResponseField>
+
+---
+
+### `playerMP.getTeam()`
+
+Returns the team this player belongs to, or `null` if not on a team.
+
+<ResponseField name="returns" type="Team | null">
+  The player's scoreboard team.
+</ResponseField>
+
+---
+
+### `playerMP.isSpectator()`
+
+Returns `true` if this player is in spectator mode.
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `playerMP.draw(options)`
+
+Renders this player's model. Accepts the same options object as `Player.draw()`.
+
+<ParamField path="options" type="object" required>
+  Rendering options object.
+</ParamField>
+
+---
+
+### `playerMP.setNametagName(component)` / `playerMP.setTabDisplayName(component)`
+
+Overrides the nametag or tab-list name for this specific player.
+
+<ParamField path="component" type="TextComponent" required>
+  The replacement text.
+</ParamField>
+
+<Note>
+  `PlayerMP` also inherits all `LivingEntity` and `Entity` methods, including `getHP()`, `getMaxHP()`, `getStackInSlot()`, `getPos()`, `getX()`, `getY()`, `getZ()`, `isSneaking()`, `isSprinting()`, and more.
+</Note>
+
+---
+
+## Server
+
+The `Server` object provides basic information about the current server connection.
+
+### `Server.getPing()`
+
+Returns the current server ping in milliseconds, or `-1` when not connected to a world.
+
+```js server ping
+const ping = Server.getPing();
+if (ping === -1) {
+  ChatLib.chat("Not in a world.");
+} else {
+  ChatLib.chat("Ping: " + ping + "ms");
+}
+```
+
+<ResponseField name="returns" type="number">
+  Server ping in milliseconds, or -1 if not in a world.
+</ResponseField>

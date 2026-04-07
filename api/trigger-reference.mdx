@@ -1,0 +1,401 @@
+---
+title: "Trigger API"
+description: "Methods available on all trigger objects"
+---
+
+Every call to `register()` returns a trigger object. You can chain configuration methods on this object or store the reference to unregister the trigger later.
+
+```js
+const myTrigger = register('tick', (ticks) => {
+  // ...
+});
+
+// Later:
+myTrigger.unregister();
+```
+
+---
+
+## Base `Trigger` methods
+
+These methods are available on every trigger type.
+
+### `.setPriority(priority)`
+
+Sets the execution priority for this trigger. When multiple triggers of the same type fire for the same event, `HIGHEST` priority triggers run first.
+
+<ParamField path="priority" type="Trigger.Priority" required>
+  One of `Trigger.Priority.HIGHEST`, `HIGH`, `NORMAL`, `LOW`, `LOWEST`. Defaults to `NORMAL`.
+</ParamField>
+
+```js
+register('renderOverlay', () => {
+  // Runs before other renderOverlay triggers at NORMAL priority
+}).setPriority(Trigger.Priority.HIGH);
+```
+
+<Note>
+`Trigger.Priority` is also available as the global `Priority` alias:
+`Priority.HIGH`, `Priority.LOW`, etc.
+</Note>
+
+---
+
+### `.register()`
+
+Re-registers a trigger that was previously unregistered. Returns the trigger for chaining.
+
+---
+
+### `.unregister()`
+
+Stops the trigger from firing. The trigger object is retained and can be re-registered with `.register()`.
+
+```js
+const once = register('chat', (event) => {
+  ChatLib.chat("First message received!");
+  once.unregister(); // fire only once
+});
+```
+
+---
+
+## `ChatTrigger` methods
+
+Returned by `register('chat', ...)` and `register('actionBar', ...)`.
+
+### `.setChatCriteria(criteria)`
+
+Filters the trigger to fire only when the chat message matches `criteria`. Captured variable placeholders use `${variableName}` syntax. Use `${*}` to match without capturing.
+
+<ParamField path="criteria" type="string | RegExp" required>
+  A string pattern or a JavaScript `RegExp` object.
+</ParamField>
+
+```js
+// Captures player name and message
+register('chat', (player, message, event) => {
+  ChatLib.chat(`${player} said: ${message}`);
+}).setChatCriteria("<${player}> ${message}");
+
+// Regex criteria
+register('chat', (event) => {
+  cancel(event);
+}).setChatCriteria(/^\[SPAM\]/);
+```
+
+---
+
+### `.setCriteria(criteria)`
+
+Alias for `.setChatCriteria()`.
+
+---
+
+### `.setParameter(param)`
+
+Sets the match mode for the criteria. Clears any previously set parameters.
+
+<ParamField path="param" type="string" required>
+  One of `"contains"` (or `"c"`), `"start"` (or `"s"`), `"end"` (or `"e"`). Omitting this method (or calling `.setExact()`) requires an exact full-string match.
+</ParamField>
+
+```js
+register('chat', (event) => {
+  ChatLib.chat("Someone joined!");
+}).setChatCriteria("joined the game")
+  .setParameter("contains");
+```
+
+Convenience shorthand methods are also available:
+
+- `.setContains()` — equivalent to `.setParameter("contains")`
+- `.setStart()` — equivalent to `.setParameter("start")`
+- `.setEnd()` — equivalent to `.setParameter("end")`
+- `.setExact()` — requires full match (default when no parameter is set)
+
+---
+
+### `.setParameters(...params)`
+
+Sets multiple match parameters at once (replaces existing list).
+
+---
+
+### `.addParameter(param)` / `.addParameters(...params)`
+
+Appends one or more match parameters to the current list.
+
+---
+
+### `.setCaseInsensitive()`
+
+Makes the criteria match case-insensitively.
+
+```js
+register('chat', (event) => {
+  // matches "hello world", "HELLO WORLD", "Hello World", etc.
+}).setChatCriteria("hello world")
+  .setCaseInsensitive();
+```
+
+---
+
+### `.setFormatted(bool?)`
+
+Forces the trigger to match against the formatted (color-coded) message text. Defaults to `true` if called with no argument. Normally this is inferred automatically from whether the criteria contains `&` or `§` codes.
+
+---
+
+### `.triggerIfCanceled(bool)`
+
+Controls whether this trigger fires when the event has already been cancelled by a higher-priority trigger. Defaults to `true`.
+
+```js
+register('chat', (event) => {
+  // Will NOT run if another trigger already cancelled this chat event
+}).setChatCriteria("something")
+  .triggerIfCanceled(false);
+```
+
+---
+
+## `StepTrigger` methods
+
+Returned by `register('step', ...)`.
+
+### `.setFps(fps)`
+
+Sets how many times per second the trigger fires. Minimum: 1. Default: 60.
+
+<ParamField path="fps" type="number" required>
+  Steps per second.
+</ParamField>
+
+```js
+register('step', () => {
+  // runs 20 times per second
+}).setFps(20);
+```
+
+---
+
+### `.setDelay(seconds)`
+
+Sets a delay in whole seconds between firings. Minimum: 1. Overrides `.setFps()`.
+
+<ParamField path="seconds" type="number" required>
+  Seconds between firings.
+</ParamField>
+
+```js
+register('step', () => {
+  ChatLib.chat("Reminder: drink water!");
+}).setDelay(60); // every 60 seconds
+```
+
+---
+
+## `CommandTrigger` methods
+
+Returned by `register('command', ...)`.
+
+### `.setCommandName(name, overrideExisting?)`
+
+Registers the command as `/<name>`. Must be called for the command to appear in-game.
+
+<ParamField path="name" type="string" required>
+  The command name without the leading `/`.
+</ParamField>
+
+<ParamField path="overrideExisting" type="boolean">
+  If `true`, overrides another command registered with the same name. Defaults to `false`.
+</ParamField>
+
+```js
+register('command', (...args) => {
+  ChatLib.chat("Args: " + args.join(", "));
+}).setCommandName("mymod");
+```
+
+---
+
+### `.setName(name, overrideExisting?)`
+
+Alias for `.setCommandName()`.
+
+---
+
+### `.setAliases(...aliases)`
+
+Registers additional names that also trigger this command. Must be called **after** `.setCommandName()`.
+
+<ParamField path="aliases" type="string[]" required>
+  One or more alias strings.
+</ParamField>
+
+```js
+register('command', (...args) => {
+  // accessible as /mymod or /mm
+}).setCommandName("mymod")
+  .setAliases("mm");
+```
+
+---
+
+### `.setTabCompletions(...options)`
+
+Sets static tab completion options.
+
+```js
+register('command', (sub) => {
+  // handle sub-command
+}).setTabCompletions("start", "stop", "status")
+  .setCommandName("mymod");
+```
+
+---
+
+### `.setTabCompletions(callback)`
+
+Sets dynamic tab completions via a callback. The callback receives the current argument list and must return an array of strings.
+
+```js
+register('command', (sub) => {
+  // ...
+}).setTabCompletions((args) => {
+  if (args.length === 1) return ["start", "stop"];
+  return [];
+}).setCommandName("mymod");
+```
+
+<Warning>
+`.setTabCompletions()` must be called **before** `.setCommandName()` / `.setName()`, otherwise completions will not be registered.
+</Warning>
+
+---
+
+## `ClassFilterTrigger` methods
+
+Available on triggers returned by `register('packetSent', ...)`, `register('packetReceived', ...)`, `register('renderEntity', ...)`, and `register('renderBlockEntity', ...)`.
+
+### `.setFilteredClass(clazz)`
+
+Only fires the trigger for the given class.
+
+<ParamField path="clazz" type="Class" required>
+  A Java class reference, e.g. `Java.type("net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket")`.
+</ParamField>
+
+---
+
+### `.setFilteredClasses(classes)`
+
+Only fires for any class in the provided list. If the list is empty, the trigger fires for all classes.
+
+<ParamField path="classes" type="Class[]" required>
+  An array of Java class references.
+</ParamField>
+
+```js
+const MovePacket = Java.type("net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket");
+
+register('packetSent', (packet, event) => {
+  // Only runs for movement packets
+}).setFilteredClass(MovePacket);
+```
+
+---
+
+## `SoundPlayTrigger` methods
+
+Returned by `register('soundPlay', ...)`.
+
+### `.setCriteria(soundName)`
+
+Filters the trigger to only fire for the given sound name. Case-insensitive.
+
+<ParamField path="soundName" type="string" required>
+  The Minecraft sound event name, e.g. `"minecraft:entity.experience_orb.pickup"`.
+</ParamField>
+
+```js
+register('soundPlay', (pos, name, volume, pitch, category, event) => {
+  cancel(event);
+}).setCriteria("minecraft:entity.experience_orb.pickup");
+```
+
+---
+
+## `EventTrigger` methods
+
+Used by triggers such as `guiOpened`, `guiKey`, `guiMouseClick`, `messageSent`, `dropItem`, `itemTooltip`, `spawnParticle`, `renderPlayerList`, `blockHighlight`, and others.
+
+### `.triggerIfCanceled(bool)`
+
+Same as the `ChatTrigger` version — controls whether this trigger fires when the event has already been cancelled. Defaults to `true`.
+
+---
+
+## Examples
+
+### Unregistering after first fire
+
+```js
+const once = register('chat', (event) => {
+  ChatLib.chat("Got a message!");
+  once.unregister();
+});
+```
+
+---
+
+### Chat with criteria and cancellation
+
+```js
+register('chat', (player, message, event) => {
+  cancel(event);
+  ChatLib.chat(`Blocked message from: ${player}`);
+}).setChatCriteria("<${player}> ${message}")
+  .setParameter("contains");
+```
+
+---
+
+### High-priority step at 20fps
+
+```js
+register('step', (n) => {
+  // runs 20 times per second, at HIGH priority
+}).setFps(20)
+  .setPriority(Trigger.Priority.HIGH);
+```
+
+---
+
+### Command with aliases and tab completion
+
+```js
+register('command', (action, ...rest) => {
+  if (action === "start") {
+    ChatLib.chat("Starting!");
+  } else if (action === "stop") {
+    ChatLib.chat("Stopping!");
+  }
+}).setTabCompletions("start", "stop")
+  .setCommandName("mymod")
+  .setAliases("mm", "mymodule");
+```
+
+---
+
+### Filter packet trigger to a specific class
+
+```js
+const ChatPacket = Java.type("net.minecraft.network.packet.s2c.play.GameMessageS2CPacket");
+
+register('packetReceived', (packet, event) => {
+  // Only runs for chat packets
+  println("Chat packet received");
+}).setFilteredClass(ChatPacket);
+```

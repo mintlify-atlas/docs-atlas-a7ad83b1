@@ -1,0 +1,164 @@
+---
+title: "Image"
+description: "Load and render images in your modules"
+---
+
+The `Image` class lets you load images from the filesystem, from CT's assets folder, or from a URL and render them on the HUD.
+
+<Note>
+Image loading is synchronous for local files and may be asynchronous for URL-based images. Load images at module initialization or inside a `gameLoad` trigger — never inside a render trigger.
+</Note>
+
+---
+
+## Loading images
+
+### `Image.fromFile(path)`
+
+Loads an image from an absolute or relative file path.
+
+<ParamField path="path" type="string | File" required>
+  A string path or a `java.io.File` object pointing to the image file.
+</ParamField>
+
+```js
+const icon = Image.fromFile("./config/ChatTriggers/modules/MyModule/icon.png");
+```
+
+---
+
+### `Image.fromAsset(name)`
+
+Loads an image from the ChatTriggers assets directory (`config/ChatTriggers/assets/`).
+
+<ParamField path="name" type="string" required>
+  The filename of the asset, relative to the assets directory.
+</ParamField>
+
+```js
+const logo = Image.fromAsset("my_logo.png");
+```
+
+<Tip>
+Place reusable images in `config/ChatTriggers/assets/` and load them with `fromAsset` to share them across modules.
+</Tip>
+
+---
+
+### `Image.fromUrl(url, cacheName?)`
+
+Downloads and caches an image from a URL.
+
+<ParamField path="url" type="string" required>
+  The full URL of the image to download.
+</ParamField>
+
+<ParamField path="cacheName" type="string">
+  An optional filename to use when caching the image locally. If omitted, the URL is used as the cache key.
+</ParamField>
+
+```js
+const avatar = Image.fromUrl(
+  "https://cravatar.eu/helmavatar/Notch/64.png",
+  "notch_avatar.png"
+);
+```
+
+<Warning>
+`Image.fromUrl` downloads the image on a background thread. The image will not be ready to draw immediately — wait until the next `gameLoad` event or wrap your draw call in a null check.
+</Warning>
+
+---
+
+## Drawing images
+
+### `image.draw(x, y, width?, height?)`
+
+Draws the image at the specified position. Call this inside a `renderOverlay` trigger.
+
+<ParamField path="x" type="number" required>X position in screen pixels.</ParamField>
+<ParamField path="y" type="number" required>Y position in screen pixels.</ParamField>
+<ParamField path="width" type="number">Render width. Defaults to the image's natural width.</ParamField>
+<ParamField path="height" type="number">Render height. Defaults to the image's natural height.</ParamField>
+
+```js
+const icon = Image.fromAsset("status_icon.png");
+
+register('renderOverlay', () => {
+  if (icon) {
+    icon.draw(10, 10);         // natural size
+    icon.draw(10, 10, 32, 32); // forced 32×32
+  }
+});
+```
+
+---
+
+### `Renderer.drawImage(image, x, y, width, height)`
+
+Alternatively, you can use the static `Renderer.drawImage` method when you need to draw as part of a larger pipeline (e.g., after binding a texture manually).
+
+```js
+register('renderOverlay', () => {
+  Renderer.drawImage(icon, 10, 10, 32, 32);
+});
+```
+
+---
+
+## Full example: custom HUD overlay
+
+```js
+// Load once at module init
+const hudIcon = Image.fromAsset("hud_icon.png");
+
+register('renderOverlay', () => {
+  // Draw a semi-transparent background
+  const bg = Renderer.getColor(0, 0, 0, 150);
+  Renderer.drawRect(bg, 5, 5, 110, 36);
+
+  // Draw the icon
+  hudIcon.draw(8, 8, 28, 28);
+
+  // Draw a label next to it
+  Renderer.drawString("Points: 42", 42, 16, Renderer.YELLOW);
+});
+```
+
+---
+
+## Full example: URL image with null guard
+
+```js
+let playerHead = null;
+
+register('gameLoad', () => {
+  playerHead = Image.fromUrl(
+    "https://cravatar.eu/helmavatar/" + Player.getName() + "/64.png",
+    "player_head.png"
+  );
+});
+
+register('renderOverlay', () => {
+  if (playerHead) {
+    playerHead.draw(5, 5, 32, 32);
+  }
+});
+```
+
+---
+
+## Other `Image` methods
+
+| Method | Description |
+|--------|-------------|
+| `image.getTextureWidth()` | Returns the image's natural pixel width |
+| `image.getTextureHeight()` | Returns the image's natural pixel height |
+| `image.getImage()` | Returns the underlying `java.awt.image.BufferedImage` |
+| `image.setImage(bufferedImage)` | Replaces the image data |
+| `image.getTexture()` | Returns the `NativeImageBackedTexture` GPU handle |
+| `image.destroy()` | Frees the GPU texture and underlying resources |
+
+<Warning>
+Call `image.destroy()` when you no longer need an image to prevent GPU memory leaks — especially for URL-loaded images that may change frequently.
+</Warning>

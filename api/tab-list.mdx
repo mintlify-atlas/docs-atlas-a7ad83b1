@@ -1,0 +1,318 @@
+---
+title: "TabList"
+description: "Access and modify the player tab list"
+---
+
+The `TabList` object provides access to the player list shown when you press Tab. You can read the header, footer, and individual player name entries, and also add or remove entries programmatically.
+
+## Core methods
+
+### `TabList.toMC()`
+
+Returns the underlying Minecraft `PlayerTabOverlay` (tab GUI) object.
+
+```js
+const gui = TabList.toMC();
+```
+
+**Returns:** `PlayerTabOverlay | null`
+
+---
+
+### `TabList.getObjective()`
+
+Returns the `Objective` associated with the tab list scoreboard slot, or `null` if none is set.
+
+**Returns:** `Objective | null`
+
+---
+
+## Header and footer
+
+### `TabList.getHeaderComponent()`
+
+Returns the tab list header as a `TextComponent`, or `null` if there is no header.
+
+```js
+const header = TabList.getHeaderComponent();
+if (header) {
+  ChatLib.chat("Tab header: " + header.formattedText);
+}
+```
+
+**Returns:** `TextComponent | null`
+
+---
+
+### `TabList.getHeader()`
+
+Returns the tab list header as a formatted string, or `null` if there is no header.
+
+**Returns:** `string | null`
+
+---
+
+### `TabList.setHeader(header)`
+
+Sets the tab list header text. Pass `null` to remove the header entirely.
+
+<ParamField path="header" type="TextComponent | string | null">
+  The header to display. Accepts a `TextComponent`, a plain string, or `null` to clear.
+</ParamField>
+
+```js
+TabList.setHeader("&6Welcome to the server!");
+```
+
+---
+
+### `TabList.clearHeader()`
+
+Removes the tab list header entirely.
+
+```js
+TabList.clearHeader();
+```
+
+---
+
+### `TabList.getFooterComponent()`
+
+Returns the tab list footer as a `TextComponent`, or `null` if there is no footer.
+
+```js
+const footer = TabList.getFooterComponent();
+if (footer) {
+  ChatLib.chat("Tab footer: " + footer.formattedText);
+}
+```
+
+**Returns:** `TextComponent | null`
+
+---
+
+### `TabList.getFooter()`
+
+Returns the tab list footer as a formatted string, or `null`.
+
+**Returns:** `string | null`
+
+---
+
+### `TabList.setFooter(footer)`
+
+Sets the tab list footer text. Pass `null` to remove the footer.
+
+<ParamField path="footer" type="TextComponent | string | null">
+  The footer to display, or `null` to clear.
+</ParamField>
+
+---
+
+### `TabList.clearFooter()`
+
+Removes the tab list footer entirely.
+
+---
+
+## Reading names
+
+### `TabList.getNames()`
+
+Returns all entries in the tab list as `Name` objects, sorted by: non-spectators first, then by team name, then by player name.
+
+```js
+const names = TabList.getNames();
+names.forEach(name => {
+  ChatLib.chat(name.getName().formattedText + " (" + name.getLatency() + "ms)");
+});
+```
+
+**Returns:** `List<Name>`
+
+---
+
+### `TabList.getUnformattedNames()`
+
+Returns the raw (unformatted) username strings for all tab list entries.
+
+```js
+const names = TabList.getUnformattedNames();
+ChatLib.chat("Online: " + names.join(", "));
+```
+
+**Returns:** `List<string>`
+
+---
+
+### `TabList.getNamesByObjectives()`
+
+Returns the formatted names derived from the tab list scoreboard objective. Useful on servers that display custom data per player in the tab list.
+
+**Returns:** `List<string>`
+
+---
+
+## Writing names
+
+### `TabList.addName(name, useExistingSkin?)`
+
+Adds a fake entry to the tab list with the given display name.
+
+<ParamField path="name" type="TextComponent | string">
+  The display name for the new entry.
+</ParamField>
+<ParamField path="useExistingSkin" type="boolean" default="true">
+  When `true`, the entry will attempt to use the skin from the Minecraft account with that username. When `false`, a random default skin is used.
+</ParamField>
+
+```js
+// Add a fake player entry
+TabList.addName("&c[BOT] Helper");
+```
+
+<Note>
+  Skin lookup is asynchronous. The entry will appear immediately with a placeholder skin and update once the lookup completes.
+</Note>
+
+---
+
+### `TabList.removeNames(name)`
+
+Removes all entries in the tab list whose display name matches the given text.
+
+<ParamField path="name" type="TextComponent | string">
+  The name of the entry or entries to remove.
+</ParamField>
+
+```js
+TabList.removeNames("&c[BOT] Helper");
+```
+
+---
+
+## Name object
+
+Each element in the list returned by `getNames()` is a `Name` instance. Setters return `this` for method chaining.
+
+### `name.getName()`
+
+Returns the display text of this entry as a `TextComponent`, with any team prefix/suffix applied.
+
+**Returns:** `TextComponent`
+
+---
+
+### `name.setName(name)`
+
+Sets the display text of this entry.
+
+<ParamField path="name" type="TextComponent | null">
+  The new display name. Pass `null` to reset to the player's username.
+</ParamField>
+
+**Returns:** `Name` (for chaining)
+
+---
+
+### `name.getLatency()`
+
+Returns the ping/latency value in milliseconds for this entry.
+
+| Latency range | Bars shown |
+|---------------|------------|
+| 0 – 149 ms | 5 bars |
+| 150 – 299 ms | 4 bars |
+| 300 – 599 ms | 3 bars |
+| 600 – 999 ms | 2 bars |
+| 1000+ ms | 1 bar |
+
+**Returns:** `int`
+
+---
+
+### `name.setLatency(latency)`
+
+Sets the latency value for this entry, changing the signal bars displayed.
+
+<ParamField path="latency" type="int">
+  The latency in milliseconds.
+</ParamField>
+
+```js
+// Set all players to appear as 5 bars
+TabList.getNames().forEach(n => n.setLatency(0));
+```
+
+**Returns:** `Name` (for chaining)
+
+---
+
+### `name.getTeam()`
+
+Returns the `Team` associated with this entry, or `null` if none.
+
+**Returns:** `Team | null`
+
+---
+
+### `name.setTeam(team)`
+
+Associates this entry with a scoreboard team.
+
+<ParamField path="team" type="Team | null">
+  The team to assign. Use `Scoreboard.createTeam()` to create one. Pass `null` to remove.
+</ParamField>
+
+**Returns:** `Name` (for chaining)
+
+---
+
+### `name.remove()`
+
+Removes this entry from the tab list.
+
+```js
+// Remove all spectator-looking names
+TabList.getNames()
+  .filter(n => n.getName().formattedText.includes("[SPEC]"))
+  .forEach(n => n.remove());
+```
+
+---
+
+## Examples
+
+### Read the tab list header
+
+```js
+register("gameLoad", () => {
+  const header = TabList.getHeader();
+  if (header) {
+    ChatLib.chat("Server header: " + header);
+  }
+});
+```
+
+### Iterate the player list and show latencies
+
+```js
+register("command", () => {
+  const names = TabList.getNames();
+  ChatLib.chat("&6Players in tab list:");
+  names.forEach(name => {
+    const display = name.getName().formattedText;
+    const ping = name.getLatency();
+    ChatLib.chat(`  ${display} &7- &f${ping}ms`);
+  });
+}).setName("tabinfo");
+```
+
+### Set a custom tab list header and footer
+
+```js
+register("gameLoad", () => {
+  TabList.setHeader("&6&lMy Server\n&eSeason 4");
+  TabList.setFooter("&7Players online: &f" + TabList.getNames().length);
+});
+```

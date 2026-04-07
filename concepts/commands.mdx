@@ -1,0 +1,166 @@
+---
+title: "Commands"
+description: "Register custom in-game commands with ChatTriggers"
+---
+
+ChatTriggers lets you register custom slash commands that run JavaScript callbacks. Arguments typed by the player are passed directly to your function.
+
+## Basic usage
+
+Register a command trigger and call `.setName()` to give it a name:
+
+```js Basic command
+register('command', () => {
+    ChatLib.chat("Hello from my command!");
+}).setName('hello');
+```
+
+This creates the `/hello` command. Typing `/hello` in chat runs the callback.
+
+<Note>
+Command names are case-insensitive and registered without the leading `/`. Typing `/Hello` and `/hello` both work.
+</Note>
+
+---
+
+## Handling arguments
+
+All arguments the player types after the command name are passed to your callback as individual string parameters. Use a rest parameter (`...args`) to collect them all:
+
+```js Command with arguments
+register('command', (...args) => {
+    ChatLib.chat(`You passed: ${args.join(', ')}`);
+}).setName('echo');
+```
+
+Typing `/echo one two three` prints `You passed: one, two, three`.
+
+---
+
+## Calculator example
+
+This example from the ChatTriggers README evaluates a math expression from command arguments:
+
+```js Calculator command
+register('command', (...args) => {
+    // Join all args into an expression and evaluate it
+    const result = new Function('return ' + args.join(' '))();
+
+    // Show the result in green
+    ChatLib.chat(`&aResult: ${result}`);
+}).setName('calc');
+```
+
+Typing `/calc 2 + 2` prints `Result: 4` in green.
+
+---
+
+## Chaining multiple commands
+
+Use a single CT command to run several game commands at once:
+
+```js Command group
+register('command', () => {
+    ChatLib.command('command1');
+    ChatLib.command('command2');
+    ChatLib.command('command3');
+}).setName('commandgroup');
+```
+
+Typing `/commandgroup` sends all three commands to the server as if you had typed them yourself.
+
+---
+
+## Tab completion
+
+Add static tab completion options before calling `.setName()`:
+
+```js Static tab completion
+register('command', (sub) => {
+    if (sub === 'on') ChatLib.chat("Enabled");
+    if (sub === 'off') ChatLib.chat("Disabled");
+}).setTabCompletions('on', 'off').setName('toggle');
+```
+
+For dynamic completions, pass a callback. The callback receives the arguments typed so far and must return an array of strings:
+
+```js Dynamic tab completion
+register('command', (...args) => {
+    // handle command
+}).setTabCompletions((args) => {
+    if (args.length <= 1) {
+        return ['option1', 'option2', 'option3'];
+    }
+    return [];
+}).setName('test');
+```
+
+<Warning>
+Call `.setTabCompletions()` **before** `.setName()`. Completions set after the name is registered will not take effect.
+</Warning>
+
+---
+
+## Command aliases
+
+After setting the command name, add aliases with `.setAliases()`:
+
+```js Command aliases
+register('command', () => {
+    ChatLib.chat("Reloading...");
+}).setName('myreload').setAliases('mr', 'reload2');
+```
+
+---
+
+## Overriding existing commands
+
+Pass `true` as the second argument to `.setName()` to override a command that already exists:
+
+```js Override an existing command
+register('command', () => {
+    ChatLib.chat("Custom /help");
+}).setName('help', true);
+```
+
+---
+
+## Running commands programmatically
+
+Use `ChatLib.command()` to run a command from code:
+
+```js Running a command from code
+// Runs as a server-side command (sends to server)
+ChatLib.command('spawn');
+
+// Runs as a client-side command (handled by Fabric client commands)
+ChatLib.command('ct load', true);
+```
+
+---
+
+## Sending chat messages as the player
+
+Use `ChatLib.say()` to send a message in chat as if the player typed it. This is different from `ChatLib.chat()`, which only shows the message to you locally:
+
+```js Sending chat as the player
+// Visible only to you (client-side)
+ChatLib.chat("This is a local message.");
+
+// Sent to the server
+ChatLib.say("Hello, everyone!");
+```
+
+---
+
+## Testing with simulateChat
+
+Use `ChatLib.simulateChat()` to inject a fake incoming chat message. This is useful for testing chat triggers without waiting for a real message:
+
+```js Simulating a chat message
+ChatLib.simulateChat("[Server] Welcome to the server!");
+```
+
+<Tip>
+`simulateChat()` fires the `chat` trigger just like a real server message, so any matching `setChatCriteria` patterns will be evaluated.
+</Tip>

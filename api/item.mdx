@@ -1,0 +1,503 @@
+---
+title: "Item & ItemType"
+description: "Work with items and inventory slots"
+---
+
+The inventory API provides three main classes:
+
+- **`Item`** — a specific stack of items (e.g. 32 oak logs with custom NBT)
+- **`ItemType`** — the kind/type of item (e.g. "oak log", "diamond sword"), independent of stack size or NBT
+- **`Slot`** — an individual slot inside an `Inventory`
+
+<Note>
+  `Item` cannot represent an empty ItemStack. Constructing an `Item` from an empty stack throws an error. Use `Item.fromMC(stack)` when the stack might be empty — it returns `null` instead of throwing.
+</Note>
+
+<Warning>
+  `Item` was completely reworked in 3.0. The old `getRawNBT()` method is removed — use `getNBT()` instead. The typo `isDamagable()` is also fixed to `isDamageable()`.
+</Warning>
+
+---
+
+## Item
+
+An `Item` wraps a non-empty `ItemStack`. It gives you access to the stack's size, damage, NBT, lore, enchantments, and more.
+
+### `Item.fromMC(stack)`
+
+Wraps a raw MC `ItemStack` in an `Item`. Returns `null` if the stack is empty.
+
+```js safe wrap
+const stack = /* some ItemStack */;
+const item = Item.fromMC(stack);
+if (item) {
+  ChatLib.chat(item.getName());
+}
+```
+
+<ParamField path="stack" type="ItemStack" required>
+  The raw Minecraft ItemStack to wrap.
+</ParamField>
+
+<ResponseField name="returns" type="Item | null">
+  A wrapped `Item`, or `null` for empty stacks.
+</ResponseField>
+
+---
+
+### `item.toMC()`
+
+Returns the underlying `net.minecraft.item.ItemStack`.
+
+```js access mc stack
+const mcStack = item.toMC();
+```
+
+<ResponseField name="returns" type="ItemStack">
+  The raw Minecraft ItemStack.
+</ResponseField>
+
+---
+
+### `item.getName()`
+
+Returns the item's display name (including any custom rename).
+
+```js item name
+ChatLib.chat(item.getName()); // e.g. "Diamond Sword" or custom name
+```
+
+<ResponseField name="returns" type="string">
+  The item's display name.
+</ResponseField>
+
+---
+
+### `item.getType()`
+
+Returns the `ItemType` representing what kind of item this is.
+
+```js get item type
+const type = item.getType();
+ChatLib.chat(type.getRegistryName());
+```
+
+<ResponseField name="returns" type="ItemType">
+  The item's type.
+</ResponseField>
+
+---
+
+### `item.getStackSize()`
+
+Returns the number of items in this stack.
+
+```js stack size
+ChatLib.chat("Count: " + item.getStackSize());
+```
+
+<ResponseField name="returns" type="number">
+  Number of items in the stack.
+</ResponseField>
+
+---
+
+### `item.setStackSize(size)`
+
+Returns a new `Item` with the given stack size. Does not modify the original.
+
+<ParamField path="size" type="number" required>
+  The new stack size.
+</ParamField>
+
+<ResponseField name="returns" type="Item">
+  A new Item with the updated stack size.
+</ResponseField>
+
+---
+
+### `item.getDamage()`
+
+Returns the item's current damage value (for damageable items, how much durability has been consumed).
+
+<ResponseField name="returns" type="number">
+  The damage value.
+</ResponseField>
+
+---
+
+### `item.getMaxDamage()`
+
+Returns the maximum damage before the item breaks.
+
+<ResponseField name="returns" type="number">
+  Maximum durability.
+</ResponseField>
+
+---
+
+### `item.getDurability()`
+
+Returns the remaining durability (`getMaxDamage() - getDamage()`).
+
+<ResponseField name="returns" type="number">
+  Remaining durability.
+</ResponseField>
+
+---
+
+### `item.isDamageable()`
+
+Returns `true` if this item can take damage (has a durability bar).
+
+<ResponseField name="returns" type="boolean" />
+
+<Note>
+  The old method name `isDamagable()` (with the typo) was fixed to `isDamageable()` in 3.0.
+</Note>
+
+---
+
+### `item.isEnchanted()`
+
+Returns `true` if the item has any enchantments applied.
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `item.isEnchantable()`
+
+Returns `true` if this type of item can be enchanted.
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `item.getEnchantments()`
+
+Returns a map of enchantment IDs to their levels.
+
+```js list enchantments
+const enchants = item.getEnchantments();
+for (const [id, level] of Object.entries(enchants)) {
+  ChatLib.chat(`${id}: ${level}`);
+}
+```
+
+<ResponseField name="returns" type="Map<string, number>">
+  Map of enchantment identifier to level.
+</ResponseField>
+
+---
+
+### `item.getNBT()`
+
+Returns the item's component map, which provides access to all NBT-like data attached to the stack.
+
+```js read nbt
+const nbt = item.getNBT();
+ChatLib.chat(nbt.toString());
+```
+
+<ResponseField name="returns" type="ComponentMap">
+  The item's component data.
+</ResponseField>
+
+<Warning>
+  `getRawNBT()` was removed in 3.0. Use `getNBT()`, which returns a rich object with typed getter methods.
+</Warning>
+
+---
+
+### `item.getLore(includeFormatting?)`
+
+Returns the item's tooltip lore lines as a list of `TextComponent` objects.
+
+```js read lore
+const lore = item.getLore();
+lore.forEach(line => {
+  ChatLib.chat(line.getUnformattedText());
+});
+```
+
+<ParamField path="includeFormatting" type="boolean" default="true">
+  Whether to include color and style formatting codes.
+</ParamField>
+
+<ResponseField name="returns" type="List<TextComponent>">
+  The lore lines.
+</ResponseField>
+
+---
+
+### `item.setLore(lore)`
+
+Replaces the item's tooltip lore with the given list of strings or `TextComponent` objects.
+
+```js set lore
+item.setLore(["Line one", "Line two"]);
+```
+
+<ParamField path="lore" type="List<string | TextComponent>" required>
+  The new lore lines.
+</ParamField>
+
+---
+
+### `item.resetLore()`
+
+Removes any custom lore, restoring the original tooltip.
+
+---
+
+### `item.setName(component)`
+
+Renames the item stack.
+
+<ParamField path="component" type="TextComponent" required>
+  The new display name.
+</ParamField>
+
+<ResponseField name="returns" type="Item">
+  The same item (for chaining).
+</ResponseField>
+
+---
+
+### `item.resetName()`
+
+Removes any custom name, restoring the original item name.
+
+---
+
+### `item.getHolder()`
+
+Returns the entity that is holding this item, or `null` if it isn't held by any entity.
+
+<ResponseField name="returns" type="Entity | null">
+  The entity holding the item.
+</ResponseField>
+
+---
+
+### `item.canHarvest(block)` / `item.canPlaceOn(block)`
+
+Returns `true` if this item can harvest or be placed on the given block.
+
+<ParamField path="block" type="Block | BlockPos" required>
+  The target block or position.
+</ParamField>
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+### `item.draw(x?, y?, scale?, z?)`
+
+Renders the item icon at the given 2D or 3D position.
+
+```js draw item
+register("renderOverlay", () => {
+  item.draw(10, 10, 1.0);
+});
+```
+
+---
+
+## Example: read held item name and lore
+
+```js held item info
+register("command", () => {
+  const item = Player.getHeldItem();
+  if (!item) {
+    ChatLib.chat("Nothing in hand.");
+    return;
+  }
+
+  ChatLib.chat("Item: " + item.getName());
+  ChatLib.chat("Type: " + item.getType().getRegistryName());
+
+  const lore = item.getLore();
+  if (lore.length > 0) {
+    ChatLib.chat("Lore:");
+    lore.forEach(line => ChatLib.chat("  " + line.getUnformattedText()));
+  }
+}).setName("helditem");
+```
+
+---
+
+## ItemType
+
+`ItemType` represents the kind of an item — its material and base properties — independent of any specific stack. You can create an `ItemType` from a registry name, a numeric ID, a `BlockType`, or a raw MC `Item`.
+
+```js create item type
+const swordType = new ItemType("minecraft:diamond_sword");
+ChatLib.chat(swordType.getName());
+```
+
+### `itemType.getName()`
+
+Returns a human-readable display name for this item type.
+
+```js item type name
+ChatLib.chat(new ItemType("minecraft:torch").getName()); // "Torch"
+```
+
+<ResponseField name="returns" type="string">
+  The localized item name.
+</ResponseField>
+
+---
+
+### `itemType.getRegistryName()`
+
+Returns the namespaced registry identifier.
+
+```js registry name
+ChatLib.chat(swordType.getRegistryName()); // "minecraft:diamond_sword"
+```
+
+<ResponseField name="returns" type="string">
+  The registry name, e.g. `"minecraft:diamond_sword"`.
+</ResponseField>
+
+---
+
+### `itemType.getTranslationKey()`
+
+Returns the translation key used to look up this item's localized name.
+
+<ResponseField name="returns" type="string">
+  The translation key, e.g. `"item.minecraft.diamond_sword"`.
+</ResponseField>
+
+---
+
+### `itemType.getId()`
+
+Returns the internal numeric item ID.
+
+<ResponseField name="returns" type="number">
+  The numeric item ID.
+</ResponseField>
+
+---
+
+### `itemType.toMC()`
+
+Returns the underlying `net.minecraft.item.Item`.
+
+<ResponseField name="returns" type="Item">
+  The raw Minecraft item.
+</ResponseField>
+
+---
+
+### `ItemType.fromMC(item)`
+
+Wraps a raw MC `Item` in an `ItemType`.
+
+<ParamField path="item" type="Item" required>
+  The raw Minecraft item.
+</ParamField>
+
+<ResponseField name="returns" type="ItemType">
+  The wrapped item type.
+</ResponseField>
+
+---
+
+### `itemType.asItem()`
+
+Creates a default single-item stack of this type, wrapped as an `Item`.
+
+```js create item from type
+const torchType = new ItemType("minecraft:torch");
+const torch = torchType.asItem();
+ChatLib.chat(torch.getStackSize().toString()); // "1"
+```
+
+<ResponseField name="returns" type="Item">
+  A new single-item stack of this type.
+</ResponseField>
+
+---
+
+## Slot
+
+A `Slot` represents a single slot inside an open `Inventory` screen.
+
+### `slot.getItem()`
+
+Returns the `Item` in this slot, or `null` if the slot is empty.
+
+```js slot item
+const slot = Client.currentGui.getSlotUnderMouse();
+if (slot) {
+  const item = slot.getItem();
+  if (item) ChatLib.chat(item.getName());
+}
+```
+
+<ResponseField name="returns" type="Item | null">
+  The item in the slot, or null if empty.
+</ResponseField>
+
+---
+
+### `slot.getIndex()`
+
+Returns the slot's index within its inventory.
+
+<ResponseField name="returns" type="number">
+  The slot index.
+</ResponseField>
+
+---
+
+### `slot.getInventory()`
+
+Returns the `Inventory` this slot belongs to.
+
+<ResponseField name="returns" type="Inventory">
+  The parent inventory.
+</ResponseField>
+
+---
+
+### `slot.getDisplayX()` / `slot.getDisplayY()`
+
+Returns the screen pixel coordinates where this slot is rendered.
+
+<ResponseField name="returns" type="number">
+  X or Y coordinate in screen pixels.
+</ResponseField>
+
+---
+
+### `slot.isEnabled()`
+
+Returns `true` if this slot is currently enabled (visible and interactable).
+
+<ResponseField name="returns" type="boolean" />
+
+---
+
+## NBT overview
+
+`item.getNBT()` returns a `ComponentMap`. For richer structured NBT access, CT also provides `NBTTagCompound` and `NBTTagList` wrappers.
+
+```js read a string nbt tag
+const heldItem = Player.getHeldItem();
+if (heldItem) {
+  const nbt = heldItem.getNBT();
+  // Access specific fields via the component map
+  ChatLib.chat(nbt.toString());
+}
+```
+
+<Tip>
+  Use `NBT.toObject(compound)` to convert an `NBTTagCompound` into a plain JavaScript object for easier inspection.
+</Tip>

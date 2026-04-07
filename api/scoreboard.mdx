@@ -1,0 +1,368 @@
+---
+title: "Scoreboard"
+description: "Read and modify the Minecraft scoreboard"
+---
+
+The `Scoreboard` object lets you read the sidebar scoreboard displayed on the right side of the screen and modify its title, lines, and display formatting.
+
+<Note>
+  The scoreboard caches its state and updates it lazily. Calling `getTitle()` or `getLines()` after a world event will always give you the freshest data.
+</Note>
+
+## Core methods
+
+### `Scoreboard.toMC()`
+
+Returns the underlying Minecraft `Scoreboard` object, or `null` if no world is loaded.
+
+```js
+const mc = Scoreboard.toMC();
+```
+
+**Returns:** `Scoreboard | null`
+
+---
+
+### `Scoreboard.getSidebar()`
+
+Returns the `Objective` currently displayed in the sidebar slot, or `null` if none is set.
+
+**Returns:** `Objective | null`
+
+---
+
+## Title
+
+### `Scoreboard.getTitle()`
+
+Returns the top-most title of the scoreboard as a `TextComponent`. May contain color codes.
+
+```js
+const title = Scoreboard.getTitle();
+ChatLib.chat("Scoreboard title: " + title.formattedText);
+```
+
+**Returns:** `TextComponent`
+
+---
+
+### `Scoreboard.setTitle(title)`
+
+Sets the scoreboard title.
+
+<ParamField path="title" type="TextComponent | string">
+  The new title. Accepts a `TextComponent` or a plain string (which may include `&` color codes).
+</ParamField>
+
+```js
+Scoreboard.setTitle("&6My Custom Board");
+```
+
+---
+
+## Reading lines
+
+### `Scoreboard.getLines(descending?)`
+
+Returns all currently visible scoreboard lines as a list of `Score` objects, excluding the title.
+
+<ParamField path="descending" type="boolean" default="true">
+  When `true` (default), lines are sorted by score value descending — highest score first, matching the in-game display order.
+</ParamField>
+
+```js
+const lines = Scoreboard.getLines();
+lines.forEach(line => {
+  ChatLib.chat(line.getName().formattedText + " - " + line.getScore());
+});
+```
+
+**Returns:** `List<Score>`
+
+---
+
+### `Scoreboard.getLineByIndex(index)`
+
+Returns the `Score` at the given zero-based index.
+
+<ParamField path="index" type="int">
+  Zero-based line index.
+</ParamField>
+
+```js
+const first = Scoreboard.getLineByIndex(0);
+ChatLib.chat("Top line: " + first.getName().formattedText);
+```
+
+**Returns:** `Score`
+
+---
+
+### `Scoreboard.getLinesByScore(score)`
+
+Returns all lines whose numeric score value equals `score`.
+
+<ParamField path="score" type="int">
+  The score value to match.
+</ParamField>
+
+**Returns:** `List<Score>`
+
+---
+
+## Writing lines
+
+### `Scoreboard.addLine(score, line)`
+
+Adds a new line to the scoreboard.
+
+<ParamField path="score" type="int">
+  The numeric score value (shown on the right side).
+</ParamField>
+<ParamField path="line" type="TextComponent | string">
+  The display text for this line.
+</ParamField>
+
+```js
+Scoreboard.addLine(10, "&aKills: 5");
+Scoreboard.addLine(9, "&cDeaths: 2");
+```
+
+---
+
+### `Scoreboard.setLine(score, line, override?)`
+
+Updates the display text of all existing lines with the given score. If `override` is `true`, existing lines with that score are removed and replaced.
+
+<ParamField path="score" type="int">
+  The score value to target.
+</ParamField>
+<ParamField path="line" type="TextComponent | string">
+  The new display text.
+</ParamField>
+<ParamField path="override" type="boolean" default="false">
+  When `true`, removes all existing lines with this score before adding the new one.
+</ParamField>
+
+```js
+Scoreboard.setLine(10, "&aKills: 6", true);
+```
+
+---
+
+### `Scoreboard.removeScores(score)`
+
+Removes all lines from the scoreboard that have the given score value.
+
+<ParamField path="score" type="int">
+  The score value whose lines should be removed.
+</ParamField>
+
+```js
+Scoreboard.removeScores(10);
+```
+
+---
+
+### `Scoreboard.removeIndex(index, descending?)`
+
+Removes the line at the given zero-based index.
+
+<ParamField path="index" type="int">
+  Zero-based index of the line to remove.
+</ParamField>
+<ParamField path="descending" type="boolean" default="true">
+  Whether index `0` is the highest-scored line (`true`, default) or lowest.
+</ParamField>
+
+```js
+// Remove the top line
+Scoreboard.removeIndex(0);
+```
+
+---
+
+## Display control
+
+### `Scoreboard.setShouldRender(shouldRender)`
+
+Controls whether the scoreboard sidebar is rendered.
+
+<ParamField path="shouldRender" type="boolean">
+  Pass `false` to hide the scoreboard.
+</ParamField>
+
+```js
+// Hide the scoreboard
+Scoreboard.setShouldRender(false);
+```
+
+---
+
+### `Scoreboard.getShouldRender()`
+
+Returns whether the scoreboard is currently set to render.
+
+**Returns:** `boolean`
+
+---
+
+## Teams
+
+### `Scoreboard.createTeam(name)`
+
+Creates a new scoreboard team (or returns an existing one with that name).
+
+<ParamField path="name" type="string">
+  The team name.
+</ParamField>
+
+```js
+const myTeam = Scoreboard.createTeam("redTeam");
+```
+
+**Returns:** `Team`
+
+---
+
+## Score object
+
+Each element returned by `getLines()` is a `Score` instance. `Score` supports method chaining — setters return `this`.
+
+### `score.getScore()`
+
+Returns the numeric score value shown on the right side of the board.
+
+**Returns:** `int`
+
+---
+
+### `score.setScore(value)`
+
+Sets the numeric score value.
+
+<ParamField path="value" type="int">
+  The new score value.
+</ParamField>
+
+**Returns:** `Score` (for chaining)
+
+---
+
+### `score.getName()`
+
+Returns the display text of this line as a `TextComponent`, formatted with any team prefix/suffix applied.
+
+**Returns:** `TextComponent`
+
+---
+
+### `score.setName(name)`
+
+Sets the display text for this line.
+
+<ParamField path="name" type="TextComponent | null">
+  The new display name. Pass `null` to clear.
+</ParamField>
+
+**Returns:** `Score` (for chaining)
+
+---
+
+### `score.getTeam()`
+
+Returns the `Team` associated with this score entry, or `null` if none.
+
+**Returns:** `Team | null`
+
+---
+
+### `score.setTeam(team)`
+
+Associates this score entry with a team.
+
+<ParamField path="team" type="Team | null">
+  The team to assign. Use `Scoreboard.createTeam()` to create one. Pass `null` to remove.
+</ParamField>
+
+**Returns:** `Score` (for chaining)
+
+---
+
+### `score.getNumberFormat()`
+
+Returns the `NumberFormat` applied to the numeric value on this line, or `null` if using the default.
+
+**Returns:** `NumberFormat | null`
+
+---
+
+### `score.setNumberFormat(format)`
+
+Sets the number format (styling) applied to the score number.
+
+<ParamField path="format" type="string | object | NumberFormat | number | null">
+  - A `&` formatting string like `"&6"` for a gold color
+  - A style object (same format as `TextComponent`)
+  - A `NumberFormat` instance
+  - A hex integer color value
+  - `null` to clear the override
+</ParamField>
+
+```js
+// Style the score number gold
+score.setNumberFormat("&6");
+```
+
+**Returns:** `Score` (for chaining)
+
+---
+
+### `score.remove()`
+
+Removes this score entry from the scoreboard entirely.
+
+```js
+Scoreboard.getLines().forEach(line => {
+  if (line.getName().formattedText.includes("unwanted")) {
+    line.remove();
+  }
+});
+```
+
+---
+
+## Examples
+
+### Read and print all scoreboard lines
+
+```js
+register("tick", () => {
+  const title = Scoreboard.getTitle().formattedText;
+  const lines = Scoreboard.getLines();
+
+  ChatLib.chat("=== " + title + " ===");
+  lines.forEach(line => {
+    ChatLib.chat(line.getName().formattedText);
+  });
+}).setDelay(100); // run once every 100 ticks
+```
+
+### Create a simple custom scoreboard overlay
+
+```js
+// Clear any existing lines and set up a fresh board
+Scoreboard.setTitle("&6Stats");
+
+Scoreboard.addLine(3, "&fKills: &a" + kills);
+Scoreboard.addLine(2, "&fDeaths: &c" + deaths);
+Scoreboard.addLine(1, "&fCoins: &e" + coins);
+```
+
+### Strip color codes from scoreboard lines
+
+```js
+const lines = Scoreboard.getLines();
+const plainLines = lines.map(line => line.getName().unformattedText);
+plainLines.forEach(text => ChatLib.chat(text));
+```

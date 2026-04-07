@@ -1,0 +1,498 @@
+---
+title: "Client"
+description: "Access and control the Minecraft client"
+---
+
+The `Client` object provides access to the Minecraft client instance, GUI management, clipboard, memory stats, and more. `CPS` (clicks per second) is a companion object available in the same namespace.
+
+## Core access
+
+### `Client.getMinecraft()`
+
+Returns the underlying `Minecraft` instance. Use this when you need direct access to Minecraft internals not exposed elsewhere.
+
+```js example
+const mc = Client.getMinecraft();
+```
+
+<ResponseField name="returns" type="Minecraft">
+  The Minecraft singleton instance.
+</ResponseField>
+
+---
+
+### `Client.getConnection()`
+
+Returns the active `ClientPacketListener`, or `null` when not connected to a server.
+
+```js example
+const conn = Client.getConnection();
+if (conn) {
+  // connected to a server
+}
+```
+
+<ResponseField name="returns" type="ClientPacketListener | null">
+  The connection to the current server, or null if not in a world.
+</ResponseField>
+
+---
+
+## Task scheduling
+
+### `Client.scheduleTask(delay?, callback)`
+
+Runs `callback` on Minecraft's main thread. Use this whenever you need to call Minecraft APIs from a trigger that fires off the main thread.
+
+<ParamField path="delay" type="number" default="0">
+  Number of ticks to wait before running the callback. Defaults to the next tick (0).
+</ParamField>
+
+<ParamField path="callback" type="function" required>
+  The function to execute on the main thread.
+</ParamField>
+
+```js schedule next tick
+Client.scheduleTask(() => {
+  ChatLib.chat("Running on the main thread!");
+});
+```
+
+```js schedule with delay
+// Run after 20 ticks (1 second)
+Client.scheduleTask(20, () => {
+  ChatLib.chat("One second later.");
+});
+```
+
+---
+
+## Connection
+
+### `Client.disconnect()`
+
+Quits the current world and returns to the title screen or server list. Equivalent to clicking "Disconnect" or "Save and quit to title".
+
+```js disconnect
+Client.disconnect();
+```
+
+---
+
+### `Client.connect(ip, port?)`
+
+Connects to a Minecraft server by IP address.
+
+<ParamField path="ip" type="string" required>
+  The server IP address to connect to.
+</ParamField>
+
+<ParamField path="port" type="number" default="25565">
+  The server port. Defaults to 25565.
+</ParamField>
+
+```js connect to server
+Client.connect("play.hypixel.net");
+```
+
+---
+
+## GUI management
+
+`Client.currentGui` is a wrapper object that lets you get, set, and close the currently open screen.
+
+### `Client.currentGui.get()`
+
+Returns the currently open `Screen`, or `null` if no GUI is open.
+
+```js get current gui
+const screen = Client.currentGui.get();
+if (screen) {
+  ChatLib.chat("A GUI is open: " + Client.currentGui.getClassName());
+}
+```
+
+<ResponseField name="returns" type="Screen | null">
+  The current screen, or null.
+</ResponseField>
+
+---
+
+### `Client.currentGui.set(screen)`
+
+Opens the given screen. Schedules the change to run on the main thread.
+
+<ParamField path="screen" type="Screen | null" required>
+  The screen to open, or null to close any open screen.
+</ParamField>
+
+---
+
+### `Client.currentGui.getClassName()`
+
+Returns the Java class simple name of the currently open GUI, or `"null"` if none is open.
+
+```js get gui class name
+ChatLib.chat(Client.currentGui.getClassName()); // e.g. "InventoryScreen"
+```
+
+<ResponseField name="returns" type="string">
+  The simple class name of the current screen.
+</ResponseField>
+
+---
+
+### `Client.currentGui.close()`
+
+Closes the currently open container GUI.
+
+```js close gui
+Client.currentGui.close();
+```
+
+---
+
+### `Client.currentGui.getSlotUnderMouse()`
+
+Returns the inventory `Slot` under the mouse cursor in the current container screen, or `null` if no slot is under the cursor.
+
+<ResponseField name="returns" type="Slot | null">
+  The hovered slot, or null.
+</ResponseField>
+
+---
+
+### `Client.isInGui()`
+
+Returns `true` if any GUI is currently open.
+
+```js check gui state
+if (Client.isInGui()) {
+  ChatLib.chat("A screen is open.");
+}
+```
+
+---
+
+### `Client.getChatGui()`
+
+Returns the `ChatComponent` (Minecraft's chat HUD).
+
+<ResponseField name="returns" type="ChatComponent">
+  The chat GUI component.
+</ResponseField>
+
+---
+
+### `Client.isInChat()`
+
+Returns `true` if the chat screen is currently open.
+
+---
+
+### `Client.getTabGui()`
+
+Returns the `PlayerTabOverlay` (the tab-list overlay).
+
+<ResponseField name="returns" type="PlayerTabOverlay">
+  The tab list overlay.
+</ResponseField>
+
+---
+
+### `Client.isInTab()`
+
+Returns `true` if the player is holding the tab key (player list is visible).
+
+---
+
+## Display
+
+### `Client.showTitle(title, subtitle, fadeIn, time, fadeOut)`
+
+Displays a title and/or subtitle on screen.
+
+<ParamField path="title" type="string | null" required>
+  The main title text. Pass null to skip.
+</ParamField>
+
+<ParamField path="subtitle" type="string | null" required>
+  The subtitle text. Pass null to skip.
+</ParamField>
+
+<ParamField path="fadeIn" type="number" required>
+  Ticks to fade in.
+</ParamField>
+
+<ParamField path="time" type="number" required>
+  Ticks to remain on screen.
+</ParamField>
+
+<ParamField path="fadeOut" type="number" required>
+  Ticks to fade out.
+</ParamField>
+
+```js show title
+Client.showTitle("Hello!", "Welcome back", 10, 40, 10);
+```
+
+---
+
+## Clipboard
+
+### `Client.copy(text?)`
+
+Copies text to the system clipboard. Passing no argument clears the clipboard.
+
+<ParamField path="text" type="string" default='""'>
+  The text to copy.
+</ParamField>
+
+```js copy to clipboard
+Client.copy("Hello, clipboard!");
+```
+
+---
+
+### `Client.paste()`
+
+Returns the current contents of the system clipboard.
+
+```js paste from clipboard
+const text = Client.paste();
+ChatLib.chat("Clipboard: " + text);
+```
+
+<ResponseField name="returns" type="string">
+  The current clipboard text.
+</ResponseField>
+
+---
+
+## Performance & system info
+
+### `Client.getFPS()`
+
+Returns the current frames per second.
+
+```js get fps
+ChatLib.chat("FPS: " + Client.getFPS());
+```
+
+<ResponseField name="returns" type="number">
+  Current client FPS.
+</ResponseField>
+
+---
+
+### `Client.getVersion()`
+
+Returns the Minecraft version type string.
+
+<ResponseField name="returns" type="string">
+  The Minecraft version type.
+</ResponseField>
+
+---
+
+### `Client.getMaxMemory()`
+
+Returns the maximum memory available to the JVM in bytes.
+
+<ResponseField name="returns" type="number">
+  Max heap size in bytes.
+</ResponseField>
+
+---
+
+### `Client.getTotalMemory()`
+
+Returns the total memory allocated to the JVM in bytes.
+
+<ResponseField name="returns" type="number">
+  Total allocated heap in bytes.
+</ResponseField>
+
+---
+
+### `Client.getFreeMemory()`
+
+Returns the free (unused) memory within the current JVM allocation in bytes.
+
+<ResponseField name="returns" type="number">
+  Free heap in bytes.
+</ResponseField>
+
+---
+
+### `Client.getMemoryUsage()`
+
+Returns the percentage of max memory currently in use, rounded to the nearest integer.
+
+```js memory usage
+ChatLib.chat("Memory usage: " + Client.getMemoryUsage() + "%");
+```
+
+<ResponseField name="returns" type="number">
+  Memory usage percentage (0–100).
+</ResponseField>
+
+---
+
+### `Client.getSystemTime()`
+
+Returns the number of milliseconds since ChatTriggers was loaded.
+
+<ResponseField name="returns" type="number">
+  Elapsed time in milliseconds.
+</ResponseField>
+
+---
+
+## Keyboard modifiers
+
+### `Client.isControlDown()`
+
+Returns `true` if the Control key is held.
+
+### `Client.isShiftDown()`
+
+Returns `true` if the Shift key is held.
+
+### `Client.isAltDown()`
+
+Returns `true` if the Alt key is held.
+
+### `Client.isTabbedIn()`
+
+Returns `true` if the Minecraft window is in the foreground.
+
+---
+
+## Mouse
+
+### `Client.getMouseX()`
+
+Returns the X position of the mouse cursor in GUI coordinates.
+
+<ResponseField name="returns" type="number">
+  Mouse X in scaled GUI pixels.
+</ResponseField>
+
+---
+
+### `Client.getMouseY()`
+
+Returns the Y position of the mouse cursor in GUI coordinates.
+
+<ResponseField name="returns" type="number">
+  Mouse Y in scaled GUI pixels.
+</ResponseField>
+
+---
+
+## Camera
+
+`Client.camera` exposes the current camera position.
+
+### `Client.camera.getX()` / `getY()` / `getZ()`
+
+Returns the camera's world-space X, Y, or Z coordinate.
+
+```js camera position
+const x = Client.camera.getX();
+const y = Client.camera.getY();
+const z = Client.camera.getZ();
+ChatLib.chat(`Camera: ${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)}`);
+```
+
+---
+
+## Networking
+
+### `Client.sendPacket(packet)`
+
+Sends a raw `Packet` to the server via the active connection.
+
+<ParamField path="packet" type="Packet" required>
+  The Minecraft packet object to send.
+</ParamField>
+
+<Warning>
+  Sending arbitrary packets can disconnect you or trigger anti-cheat systems. Use with care.
+</Warning>
+
+---
+
+## CPS (clicks per second)
+
+The `CPS` object tracks click rates for the left, right, and middle mouse buttons over the last second.
+
+### `CPS.getLeftClicks()`
+
+Returns the current left-click CPS.
+
+```js cps display
+register("renderOverlay", () => {
+  Renderer.drawString(
+    "CPS: " + CPS.getLeftClicks(),
+    10, 10, true
+  );
+});
+```
+
+<ResponseField name="returns" type="number">
+  Left-click clicks per second.
+</ResponseField>
+
+---
+
+### `CPS.getRightClicks()`
+
+Returns the current right-click CPS.
+
+<ResponseField name="returns" type="number">
+  Right-click clicks per second.
+</ResponseField>
+
+---
+
+### `CPS.getMiddleClicks()`
+
+Returns the current middle-click CPS.
+
+<ResponseField name="returns" type="number">
+  Middle-click clicks per second.
+</ResponseField>
+
+---
+
+### `CPS.getLeftClicksMax()`
+
+Returns the maximum left-click CPS recorded in the current burst (resets when clicking stops).
+
+<ResponseField name="returns" type="number">
+  Peak left-click CPS in the current burst.
+</ResponseField>
+
+---
+
+### `CPS.getRightClicksMax()` / `CPS.getMiddleClicksMax()`
+
+Same as `getLeftClicksMax()` for right and middle buttons respectively.
+
+---
+
+### `CPS.getLeftClicksAverage()`
+
+Returns the rolling average left-click CPS over the last 100 ticks.
+
+<ResponseField name="returns" type="number">
+  Average left-click CPS over the last 100 ticks.
+</ResponseField>
+
+---
+
+### `CPS.getRightClicksAverage()` / `CPS.getMiddleClicksAverage()`
+
+Same as `getLeftClicksAverage()` for right and middle buttons respectively.

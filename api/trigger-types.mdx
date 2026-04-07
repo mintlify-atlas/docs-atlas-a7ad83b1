@@ -1,0 +1,124 @@
+---
+title: "Trigger Types Reference"
+description: "Complete list of all built-in trigger types"
+---
+
+Use `register(triggerType, callback)` to attach a handler to any built-in trigger. The trigger type name is case-insensitive.
+
+```js
+register('chat', (event) => {
+  ChatLib.chat("Got a message!");
+});
+```
+
+For methods available on the returned trigger object (priority, unregister, criteria, etc.) see the [Trigger API](/api/trigger-reference) page.
+
+---
+
+## Client Triggers
+
+| Trigger | Arguments | Cancellable | Description |
+|---------|-----------|:-----------:|-------------|
+| `chat` | `(...criteriaVars, event)` | Yes | Fires before a chat message is received. Criteria variables are captured by `setChatCriteria`. The final argument is the event. |
+| `actionBar` | `(...criteriaVars, event)` | Yes | Fires before an action bar message is received. Supports the same criteria system as `chat`. |
+| `tick` | `(ticksElapsed)` | No | Fires every game tick (20 times per second). Receives the cumulative tick count. |
+| `step` | `(stepsElapsed)` | No | Fires at a predictable interval (default 60 times per second). Predictable regardless of frame rate. Use `.setFps()` or `.setDelay()` to configure. |
+| `gameLoad` | `()` | No | Fires after scripts finish loading, both at game start and after `/ct load`. |
+| `gameUnload` | `()` | No | Fires before scripts are unloaded, both at shutdown and before `/ct load`. |
+| `worldLoad` | `()` | No | Fires when the player enters a world or server. |
+| `worldUnload` | `()` | No | Fires when the player leaves a world or server. |
+| `clicked` | `(mouseX, mouseY, mouseButton, isButtonDown)` | No | Fires when a mouse button is pressed or released. `isButtonDown` is `true` on press, `false` on release. |
+| `scrolled` | `(mouseX, mouseY, scrollAmount)` | No | Fires when the mouse wheel is scrolled. `scrollAmount` is the actual delta (not just ±1). |
+| `dragged` | `(deltaX, deltaY, mouseX, mouseY, mouseButton)` | No | Fires each frame while a mouse button is held and the mouse moves. Deltas are relative to the previous frame. |
+| `messageSent` | `(message, event)` | Yes | Fires before the player sends a chat message. Cancel the event to suppress it. |
+| `serverConnect` | `()` | No | Fires when the player connects to a server. |
+| `serverDisconnect` | `()` | No | Fires when the player disconnects from a server. |
+| `playerInteract` | `(interaction, object, event)` | Yes* | Fires before the player interacts. `interaction` is a `PlayerInteraction` enum. `object` is an `Entity`, `Block`, or `Item` depending on the interaction. Not cancellable for `BreakBlock`. |
+| `dropItem` | `(item, isFullStack, event)` | Yes | Fires before an item is dropped. `isFullStack` is `true` if the entire stack is being dropped. |
+| `itemTooltip` | `(loreList, item, event)` | Yes | Fires when a tooltip is being rendered. `loreList` is a mutable list of `TextComponent` objects. Call `item.setLore(loreList)` to apply changes. |
+| `packetSent` | `(packet, event)` | Yes | Fires when the client sends a packet to the server. Use `.setFilteredClasses()` to target specific packet types. |
+| `packetReceived` | `(packet, event)` | Yes | Fires when the client receives a packet from the server. Use `.setFilteredClasses()` to target specific packet types. |
+| `soundPlay` | `(position, name, volume, pitch, category, event)` | Yes | Fires before a sound is played. Use `.setCriteria(soundName)` to filter by sound name. |
+| `command` | `(...args)` | No | Fires when a registered command is run. Each space-separated argument is passed individually. Use `.setName()` to register the command name. |
+
+---
+
+## GUI Triggers
+
+| Trigger | Arguments | Cancellable | Description |
+|---------|-----------|:-----------:|-------------|
+| `guiOpened` | `(screen, event)` | Yes | Fires when a GUI screen is first opened. `screen` is the Minecraft `Screen` instance. |
+| `guiClosed` | `(gui)` | No | Fires when a GUI screen is closed. |
+| `guiRender` | `(mouseX, mouseY, gui)` | No | Fires while a GUI is being rendered. |
+| `postGuiRender` | `(mouseX, mouseY, gui)` | No | Fires after the current GUI has finished rendering. |
+| `guiKey` | `(char, keyCode, gui, event)` | Yes | Fires when a key is pressed while a GUI is open. |
+| `guiMouseClick` | `(mouseX, mouseY, mouseButton, isButtonDown, gui, event)` | Yes | Fires when the mouse is clicked while a GUI is open. `isButtonDown` is `true` on press. |
+| `guiMouseDrag` | `(deltaX, deltaY, mouseX, mouseY, mouseButton, gui, event)` | Yes | Fires while the mouse is dragged with a GUI open. |
+
+---
+
+## Rendering Triggers
+
+<Tip>
+Use `renderOverlay` for all 2D HUD drawing (`Renderer`). Use `postRenderWorld` for all 3D world-space drawing (`Renderer3d`).
+</Tip>
+
+| Trigger | Arguments | Cancellable | Description |
+|---------|-----------|:-----------:|-------------|
+| `renderOverlay` | `()` | No | Fires before the HUD overlay is drawn. Use this for all `Renderer` 2D drawing calls. |
+| `preRenderWorld` | `(partialTicks)` | No | Fires before the world is rendered. |
+| `postRenderWorld` | `(partialTicks)` | No | Fires after the world is rendered. Use this for all `Renderer3d` 3D drawing calls. |
+| `renderPlayerList` | `(event)` | Yes | Fires before the tab player list is drawn. Cancel the event to suppress the default rendering. |
+| `blockHighlight` | `(blockPos, event)` | Yes | Fires before the block highlight box (the outline around the targeted block) is drawn. |
+| `renderEntity` | `(entity, partialTicks, event)` | Yes | Fires before an entity is rendered. Use `.setFilteredClasses()` to target specific entity types. |
+| `renderBlockEntity` | `(blockEntity, partialTicks, event)` | Yes | Fires before a block entity (tile entity) is rendered. Use `.setFilteredClasses()` to target specific block entity types. |
+
+---
+
+## World Triggers
+
+| Trigger | Arguments | Cancellable | Description |
+|---------|-----------|:-----------:|-------------|
+| `worldLoad` | `()` | No | Fires when a world or server is joined. |
+| `worldUnload` | `()` | No | Fires when a world or server is left. |
+| `soundPlay` | `(position, name, volume, pitch, category, event)` | Yes | Fires before a sound plays. `position` is a `Vec3f`, `category` is the sound category name. |
+| `spawnParticle` | `(particle, event)` | Yes | Fires when a particle is spawned. |
+| `entityDamage` | `(entity)` | No | Fires when an entity is damaged by the player. |
+| `entityDeath` | `(entity)` | No | Fires when an entity dies. |
+
+---
+
+## Notes on cancellable triggers
+
+To cancel an event, call the global `cancel()` function with the event object:
+
+```js
+register('chat', (event) => {
+  cancel(event);
+}).setChatCriteria("You cannot see this");
+```
+
+`cancel()` works on both `CancellableEvent` instances and Mixin `CallbackInfo` objects.
+
+---
+
+## Custom trigger types
+
+Libraries can register their own trigger types using `createCustomTrigger`:
+
+```js
+// In your library (e.g. MyLib/index.js):
+const secondsTrigger = createCustomTrigger('mylib:seconds');
+
+let count = 0;
+register('step', () => {
+  secondsTrigger.trigger(++count);
+}).setDelay(1);
+
+// In a dependent module:
+register('mylib:seconds', (n) => {
+  ChatLib.chat(`Second: ${n}`);
+});
+```
+
+Custom trigger names are case-insensitive. Prefix them with a unique namespace to avoid conflicts.

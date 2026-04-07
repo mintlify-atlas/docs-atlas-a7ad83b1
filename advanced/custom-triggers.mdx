@@ -1,0 +1,110 @@
+---
+title: 'Custom triggers'
+description: 'Create and use custom trigger types for inter-module communication'
+---
+
+Custom triggers let library modules publish their own event types that other modules can `register()` against, exactly like built-in trigger types. This is the primary mechanism for inter-module communication in CT.
+
+## Use case
+
+Suppose you write a library that uses a [mixin](/advanced/mixins) to detect some Minecraft behaviour — for example, when the XP bar fills up. Without custom triggers, you'd have no way to let other modules react to that event. With a custom trigger, you expose it as a first-class trigger type: any module that depends on your library can call `register('mylib:xpFull', handler)`.
+
+## Creating a custom trigger
+
+Call `createCustomTrigger(name)` at module load time. The name must be unique across all loaded modules — prefix it with your library's identifier to avoid conflicts.
+
+```js
+// MyLib/index.js
+const customTrigger = createCustomTrigger('mylib:seconds');
+
+let numSeconds = 0;
+register('step', () => {
+  customTrigger.trigger(numSeconds++);
+});
+```
+
+The object returned by `createCustomTrigger` has a single method: `.trigger(...args)`. Call it whenever you want to fire the event, passing any arguments you want listeners to receive.
+
+## Listening to a custom trigger
+
+Any module can register against a custom trigger using the same `register()` call used for built-in triggers:
+
+```js
+// MyModule/index.js
+register('mylib:seconds', second => {
+  ChatLib.chat(`Second ${second}`);
+});
+```
+
+<Note>
+  `MyModule` must declare `MyLib` as a dependency in its `metadata.json` so that `MyLib` loads first and registers the trigger before `MyModule` tries to use it. Registering against an unknown trigger name throws an error.
+</Note>
+
+## Naming conventions
+
+Custom trigger names follow these rules:
+
+- **Case-insensitive** — `mylib:seconds` and `MYLIB:SECONDS` refer to the same trigger.
+- **Must be globally unique** — registering the same name twice throws an error.
+- **Prefix with your library name** — use a pattern like `mylib:eventName` to avoid collisions with other modules or future built-in triggers.
+
+## Cancellable custom triggers
+
+If you want listeners to be able to cancel your event, create a `CancellableEvent` and pass it as the last argument. After calling `.trigger()`, check `event.isCancelled()` to decide whether to proceed.
+
+```js
+// MyLib/index.js
+const onDangerTrigger = createCustomTrigger('mylib:danger');
+
+register('tick', () => {
+  const event = new CancellableEvent();
+
+  onDangerTrigger.trigger('creeper', event);
+
+  if (event.isCancelled()) {
+    // A listener cancelled the event — don't proceed
+    return;
+  }
+
+  // Default behaviour when nobody cancels
+  ChatLib.chat('Danger not handled!');
+});
+```
+
+A listener cancels the event by calling `cancel(event)`:
+
+```js
+// MyModule/index.js
+register('mylib:danger', (entityType, event) => {
+  if (entityType === 'creeper') {
+    cancel(event);
+    ChatLib.chat('Cancelled creeper danger event');
+  }
+});
+```
+
+`CancellableEvent` is available as a global in all module scripts. It exposes `isCancelled()`, `setCancelled()`, and the aliases `isCanceled()` / `setCanceled()`.
+
+## Declaring a dependency
+
+The module providing custom triggers must be loaded before any module that registers against them. Declare the library as a dependency in your `metadata.json`:
+
+```json
+{
+  "name": "MyModule",
+  "entry": "index.js",
+  "requires": ["MyLib"]
+}
+```
+
+CT loads modules in dependency order, so `MyLib` will always initialise first.
+
+## Common pattern with mixins
+
+Custom triggers are designed to work alongside [mixins](/advanced/mixins). A typical library:
+
+1. Defines a mixin that fires a `MixinCallback` when a Minecraft method runs.
+2. Attaches a handler to the callback in `index.js` that calls `customTrigger.trigger(...)`.
+3. Other modules register against the custom trigger name.
+
+This way, mixin complexity stays inside the library and module users just call `register()`.
